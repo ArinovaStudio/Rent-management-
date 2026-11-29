@@ -104,8 +104,13 @@ export default async function PropertyReview({ params }: { params: Promise<{ id:
                 ? { action: "APPROVE", label: "Approve", needsNote: false, doneLabel: "Approved" }
                 : { action: "APPROVE", label: "Approve", needsNote: false },
               { action: "REJECT", label: "Reject", needsNote: true },
-              // an approved property is live, so more information can't be requested for it
-              ...(p.status === "APPROVED" ? [] : [{ action: "REQUEST_INFO", label: "Request more information", needsNote: true }]),
+              // An approved property is live; an existing info request is already active.
+              ...(p.status === "APPROVED" ? [] : [{
+                action: "REQUEST_INFO",
+                label: "Request more information",
+                needsNote: true,
+                ...(p.status === "NEEDS_MORE_INFO" ? { doneLabel: "More information already requested" } : {}),
+              }]),
             ]}
           />
         </Card>

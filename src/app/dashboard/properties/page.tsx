@@ -133,9 +133,16 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                   </div>
                 </div>
 
-                <div className="relative z-10 mt-4 flex items-center justify-between gap-3">
+                <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3">
                   {isCoOwner ? <span /> : <ActiveToggle propertyId={p.id} active={p.isActive} />}
-                  <Link href={`${base}/${p.id}`} className="rounded-full bg-ink px-6 py-2.5 text-sm font-medium text-ink-foreground transition-colors hover:bg-primary">Open</Link>
+                  <div className="flex items-center gap-2">
+                    {!isCoOwner && (p.status === "REJECTED" || p.status === "NEEDS_MORE_INFO") && (
+                      <Link href={`${base}/${p.id}/edit`} className="rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-ink">
+                        Fix &amp; resubmit
+                      </Link>
+                    )}
+                    <Link href={`${base}/${p.id}`} className="rounded-full bg-ink px-6 py-2.5 text-sm font-medium text-ink-foreground transition-colors hover:bg-primary">Open</Link>
+                  </div>
                 </div>
               </div>
             );
