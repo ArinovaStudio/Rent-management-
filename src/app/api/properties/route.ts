@@ -37,9 +37,12 @@ export async function POST(req: Request) {
   let ownerId = me.id;
   const requestedOwner = String(fd.get("ownerId") ?? "");
   if (me.role === "SUPER_ADMIN" && requestedOwner) {
-    const owner = await prisma.user.findUnique({ where: { id: requestedOwner }, select: { id: true, role: true } });
-    if (!owner || owner.role !== "PROPERTY_ADMIN") {
-      return NextResponse.json({ error: "Choose a valid Property Admin." }, { status: 400 });
+    const owner = await prisma.user.findFirst({
+      where: { id: requestedOwner, role: "PROPERTY_ADMIN", ownerProfile: { is: { verificationStatus: "VERIFIED" } } },
+      select: { id: true },
+    });
+    if (!owner) {
+      return NextResponse.json({ error: "Choose a Property Admin with verified KYC." }, { status: 400 });
     }
     ownerId = owner.id;
   }

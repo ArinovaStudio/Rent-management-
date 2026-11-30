@@ -15,7 +15,7 @@ export default async function NewPropertyPage() {
   const [owners, lister] = await Promise.all([
     me.role === "SUPER_ADMIN"
       ? prisma.user.findMany({
-          where: { role: "PROPERTY_ADMIN" },
+          where: { role: "PROPERTY_ADMIN", ownerProfile: { is: { verificationStatus: "VERIFIED" } } },
           select: { id: true, name: true },
           orderBy: { name: "asc" },
         })

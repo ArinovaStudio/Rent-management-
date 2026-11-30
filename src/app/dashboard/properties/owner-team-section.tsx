@@ -175,7 +175,7 @@ export default function OwnerTeamSection({
         </div>
       )}
 
-      <div className="space-y-4 sm:col-span-2">
+      {/* <div className="space-y-4 sm:col-span-2">
         <div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="font-medium">Co-owners <span className="font-normal text-muted-foreground">({coCount}/{MAX_CO_OWNERS})</span><InfoHint className="ml-1.5" text={`Owner limit: 1 + ${MAX_CO_OWNERS} = ${1 + MAX_CO_OWNERS}. That is 1 main owner + up to ${MAX_CO_OWNERS} co-owners. The main owner is not counted in this number.`} /></p>
@@ -199,7 +199,7 @@ export default function OwnerTeamSection({
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {coFull && <p className="text-xs text-muted-foreground">Maximum of {MAX_CO_OWNERS} co-owners per property.</p>}
         {mgrFull && <p className="text-xs text-muted-foreground">Maximum of {MAX_MANAGERS} managers per property.</p>}
-      </div>
+      </div> */}
 
       {modal && (
         <AddTeamMemberModal
