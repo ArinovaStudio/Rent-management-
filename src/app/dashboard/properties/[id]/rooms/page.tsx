@@ -20,6 +20,7 @@ import { flatOpen, headcount, isShareableUnit, occupancy } from "@/lib/occupancy
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const catName = (c: { capacity: number; ac: boolean }) => `${c.capacity}-seater${c.ac ? " AC" : ""}`;
+const byFlat = (x: { label: string }, y: { label: string }) => x.label.localeCompare(y.label, undefined, { numeric: true, sensitivity: "base" });
 
 export default async function PropertyRoomsPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await getSessionUser();
@@ -32,7 +33,7 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
     select: {
       id: true, name: true, type: true, sharing: true, floors: true, isActive: true, inactiveNote: true, ownerId: true,
       rooms: {
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ floor: "asc" }, { label: "asc" }],
         select: {
           id: true, label: true, capacity: true, ac: true, rent: true, floor: true, roomType: true,
           bedrooms: true, isActive: true, inactiveNote: true, closedToNew: true,
@@ -84,6 +85,7 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
     floor: fl,
     rooms: property.rooms
       .filter((r) => (r.floor ?? 0) === fl)
+      .slice().sort(byFlat)
       .map((r) => ({
         id: r.id,
         label: r.label,
@@ -96,7 +98,7 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
   // ---- Building: every flat on its own, grouped by floor ----
   const buildingFloors: BuildingFloor[] = floorNos.map((fl) => ({
     floor: fl,
-    flats: liveRooms.filter((r) => (r.floor ?? 0) === fl).map((r) => ({
+    flats: liveRooms.filter((r) => (r.floor ?? 0) === fl).slice().sort(byFlat).map((r) => ({
       id: r.id, label: r.label, shareable: r.roomType === "SHAREABLE", rent: r.rent, living: r.allocations.length, bhk: r.bedrooms, closed: !flatOpen(r, r.allocations.length),
     })),
   }));
@@ -104,10 +106,9 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
   const vacantFlats = liveRooms.filter((r) => flatOpen(r, r.allocations.length)).length;
 
   // ---- Building residents: grouped floor -> flat. A shareable flat shows its main tenant; friends sit behind a button. ----
-  const byFlat = (x: { label: string }, y: { label: string }) => x.label.localeCompare(y.label, undefined, { numeric: true });
   const buildingResidentGroups = floorNos.map((fl) => ({
     floor: fl,
-    flats: property.rooms.filter((r) => (r.floor ?? 0) === fl && r.allocations.length > 0).sort(byFlat).map((room) => {
+    flats: property.rooms.filter((r) => (r.floor ?? 0) === fl && r.allocations.length > 0).slice().sort(byFlat).map((room) => {
       const { main, shared } = splitMain(room.allocations);
       return { room, main: main!, shared };
     }),
@@ -142,7 +143,7 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
     : residents.length ? [{ title: "Current residents", list: residents }] : [];
 
   // ---- Rooms that can get a bill (bill goes to the person whose link the resident uses) ----
-  const billRooms: BillRoom[] = property.rooms.filter((r) => r.allocations.length > 0).map((r) => {
+  const billRooms: BillRoom[] = property.rooms.filter((r) => r.allocations.length > 0).slice().sort(byFlat).map((r) => {
     const list = isBuilding || wholeFlat ? [splitMain(r.allocations).main].filter((x): x is NonNullable<typeof x> => !!x) : r.allocations;
     return {
       id: r.id, label: r.label, floor: r.floor ?? null,
@@ -170,7 +171,7 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
             propertyNote={property.inactiveNote}
             roomWord={isBuilding ? "flat" : byCategory ? "room" : null}
             byCategory={isPg}
-            rooms={property.rooms.map((r) => ({ id: r.id, label: r.label, floor: r.floor ?? null, capacity: r.capacity, ac: r.ac, active: r.isActive, note: r.inactiveNote, living: r.allocations.length }))}
+            rooms={property.rooms.slice().sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0) || byFlat(a, b)).map((r) => ({ id: r.id, label: r.label, floor: r.floor ?? null, capacity: r.capacity, ac: r.ac, active: r.isActive, note: r.inactiveNote, living: r.allocations.length }))}
           />
           <GenerateBill rooms={billRooms} />
         </div>
@@ -273,14 +274,14 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
         {isBuilding && (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {property.rooms.length > 0 && floorNos.map((fl) => {
-              const list = property.rooms.filter((r) => (r.floor ?? 0) === fl);
+              const list = property.rooms.filter((r) => (r.floor ?? 0) === fl).slice().sort(byFlat);
               return (
-                <Panel key={fl}>
+                <Panel key={fl} className="flex h-[300px] flex-col">
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="text-lg font-semibold">Floor {fl}</h2>
                     <span className="rounded-full bg-primary/10 px-3 py-1 text-xs text-primary">{list.filter((r) => r.isActive && flatOpen(r, r.allocations.length)).length} vacant</span>
                   </div>
-                  <ul className="mt-4 space-y-2">
+                  <ul className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1">
                     {list.map((r) => {
                       const people = headcount(r.allocations);
                       const tenant = r.allocations.find((a) => a.monthlyRent > 0) ?? r.allocations[0];
@@ -381,7 +382,7 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
               </div>
               <BuildingResidentsTable
                 floors={floorNos} rows={tableRows} propertyId={property.id} historyCount={historyCount} canEditStatus
-                flats={property.rooms.slice().sort(byFlat).map((r) => ({ id: r.id, label: r.label, floor: r.floor ?? 0 }))}
+                flats={property.rooms.slice().sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0) || byFlat(a, b)).map((r) => ({ id: r.id, label: r.label, floor: r.floor ?? 0 }))}
               />
             </Panel>
           </>
