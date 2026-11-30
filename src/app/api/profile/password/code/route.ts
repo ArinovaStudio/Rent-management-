@@ -7,7 +7,7 @@ import { sendEmailOtp } from "@/lib/email-otp";
 export async function POST() {
   const me = await getCurrentUser();
   if (!me) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
-  if (me.createdById) return NextResponse.json({ error: "Use your current password to change it." }, { status: 400 });
+  if (me.createdById && !me.passwordChangedAt) return NextResponse.json({ error: "Use your current password to change it." }, { status: 400 });
   const r = await sendEmailOtp(me, "PASSWORD");
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.retryAfterSec ? 429 : 400 });
   return NextResponse.json({ ok: true });

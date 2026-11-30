@@ -33,7 +33,7 @@ function NewPasswordFields({ pw, setPw, again, setAgain }: { pw: string; setPw: 
 }
 
 // ---- Admin-created account: change the temporary password with the current one ----
-function ChangeTemporaryPassword() {
+function ChangeTemporaryPassword({ onDone, showHeading }: { onDone?: () => void; showHeading?: boolean }) {
   const [current, setCurrent] = useState("");
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
@@ -51,14 +51,17 @@ function ChangeTemporaryPassword() {
     if (!r.ok) return setError(r.error ?? "Something went wrong.");
     setCurrent(""); setPw(""); setAgain("");
     toast("Password changed.");
+    onDone?.();
   }
 
   return (
     <form onSubmit={submit} className={`${panel} space-y-4`}>
-      <div>
-        <h2 className="text-xl font-semibold">Change your temporary password</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Your account was created for you with a temporary password. Choose your own so only you know it.</p>
-      </div>
+      {showHeading && (
+        <div>
+          <h2 className="text-xl font-semibold">Change your temporary password</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Your account was created for you with a temporary password. Choose your own so only you know it.</p>
+        </div>
+      )}
       <label className={lbl}>Current (temporary) password
         <PasswordInput className="field" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
       </label>
@@ -100,16 +103,19 @@ function VerifyEmail({ email }: { email: string }) {
         <h2 className="text-xl font-semibold">Verify your email</h2>
         <p className="mt-1 text-sm text-muted-foreground">We will send a 6-digit code to {email}.</p>
       </div>
-      {!sent ? (
-        <button type="button" className={btn} disabled={busy} onClick={send}>{busy ? "Sending…" : "Send code"}</button>
+      {!sent ? (<>
+          <p>Click the button below to recieve a 6-digit verification code to verify yourself and update your password.</p>
+          <button type="button" className={`${btn} w-full`} disabled={busy} onClick={send}>{busy ? "Sending…" : "Send code"}</button>
+        </>
       ) : (
         <>
+          <p className="text-sm text-muted-foreground">Code sent to {email}</p>
           <label className={`${lbl} max-w-xs`}>Enter the 6-digit code
-            <input className="field" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+            <input className="field w-full tracking-widest text-center" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
           </label>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={btn} disabled={busy || code.length !== 6} onClick={confirm}>Verify email</button>
-            <button type="button" className={ghost} disabled={busy} onClick={send}>Resend code</button>
+          <div className="flex w-full gap-2">
+            <button type="button" className={`${btn} flex-1`} disabled={busy || code.length !== 6} onClick={confirm}>Verify email</button>
+            <button type="button" className={`${ghost} flex-1`} disabled={busy} onClick={send}>Resend code</button>
           </div>
         </>
       )}
@@ -119,7 +125,7 @@ function VerifyEmail({ email }: { email: string }) {
 }
 
 // ---- Self-registered account: change (or set) the password with an emailed code ----
-function ChangePasswordByCode({ email, hasPassword }: { email: string; hasPassword: boolean }) {
+function ChangePasswordByCode({ email, hasPassword, onDone, showHeading }: { email: string; hasPassword: boolean; onDone?: () => void; showHeading?: boolean }) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
@@ -145,25 +151,31 @@ function ChangePasswordByCode({ email, hasPassword }: { email: string; hasPasswo
     if (!r.ok) return setError(r.error ?? "Something went wrong.");
     setSent(false); setCode(""); setPw(""); setAgain("");
     toast("Password changed.");
+    onDone?.();
   }
 
   return (
     <div className={`${panel} space-y-4`}>
-      <div>
-        <h2 className="text-xl font-semibold">{hasPassword ? "Change password" : "Set a password"}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">We email a 6-digit code to {email} to confirm it is you.</p>
-      </div>
-      {!sent ? (
-        <button type="button" className={btn} disabled={busy} onClick={send}>{busy ? "Sending…" : "Send code"}</button>
+      {showHeading && (
+        <div>
+          <h2 className="text-xl font-semibold">{hasPassword ? "Change password" : "Set a password"}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">We have sent an email to {email}, containing a 6 digit code. Enter it below to confirm it is you.</p>
+        </div>
+      )}
+      {!sent ? (<>
+          <p>Click the button below to recieve a 6-digit verification code to verify yourself and update your password.</p>
+          <button className={`${btn} w-full`} disabled={busy} onClick={send}>{busy ? "Sending…" : "Send code"}</button>
+        </>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <label className={`${lbl} max-w-xs`}>Enter the 6-digit code
-            <input className="field" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+          <p className="text-sm text-muted-foreground">Code sent to {email}</p>
+          <label className={lbl}>Enter the 6-digit code
+            <input className="field w-full tracking-widest text-center" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
           </label>
           <NewPasswordFields pw={pw} setPw={setPw} again={again} setAgain={setAgain} />
-          <div className="flex flex-wrap gap-2">
-            <button className={btn} disabled={busy || code.length !== 6}>{busy ? "Saving…" : "Change password"}</button>
-            <button type="button" className={ghost} disabled={busy} onClick={send}>Resend code</button>
+          <div className="flex w-full flex-col gap-2 sm:flex-row">
+            <button className={`${btn} flex-1`} disabled={busy || code.length !== 6}>{busy ? "Saving…" : "Change password"}</button>
+            <button type="button" className={`${ghost} flex-1`} disabled={busy} onClick={send}>Resend code</button>
           </div>
         </form>
       )}
@@ -172,12 +184,22 @@ function ChangePasswordByCode({ email, hasPassword }: { email: string; hasPasswo
   );
 }
 
+// Password form for the "Update Password" dialog: temporary-password accounts use their current password, the rest use an emailed code.
+// The dialog already carries the "Update Password" heading, so we hide the inner heading to avoid a duplicate.
+export function PasswordPanel({ createdByAdmin, hasPassword, email, onDone }: { createdByAdmin: boolean; hasPassword: boolean; email: string; onDone?: () => void }) {
+  return createdByAdmin ? <ChangeTemporaryPassword onDone={onDone} showHeading={false} /> : <ChangePasswordByCode email={email} hasPassword={hasPassword} onDone={onDone} showHeading={false} />;
+}
+
 export default function ProfileForms({ isSuperAdmin, createdByAdmin, emailVerified, hasPassword, email }: { isSuperAdmin: boolean; createdByAdmin: boolean; emailVerified: boolean; hasPassword: boolean; email: string }) {
+<<<<<<< Updated upstream
   if (createdByAdmin) return <div className="space-y-6">{!emailVerified && <VerifyEmail email={email} />}<ChangeTemporaryPassword /></div>;
+=======
+  if (createdByAdmin) return <ChangeTemporaryPassword showHeading={true} />;
+>>>>>>> Stashed changes
   return (
     <>
       {!emailVerified && !isSuperAdmin && <VerifyEmail email={email} />}
-      <ChangePasswordByCode email={email} hasPassword={hasPassword} />
+      <ChangePasswordByCode email={email} hasPassword={hasPassword} showHeading={true} />
     </>
   );
 }

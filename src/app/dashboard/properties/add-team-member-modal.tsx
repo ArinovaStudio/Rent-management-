@@ -10,6 +10,7 @@ import { ID_PLACEHOLDER, ID_TYPES, ID_TYPE_LABEL, type IdTypeValue } from "@/lib
 import PasswordInput from "@/components/PasswordInput";
 import PhotoPick from "@/components/PhotoPick";
 import { F, FileDrop, ToggleRow } from "./property-sections";
+import type { Person } from "./[id]/managers/person-dialogs";
 
 export type TeamKind = "coOwner" | "manager";
 // `password` is kept in memory only while the property form is open, so the login mail can go out after the property is saved.
@@ -26,6 +27,7 @@ export default function AddTeamMemberModal({
   onClose,
   onCreated,
   defer = false,
+  existing = [],
 }: {
   open: boolean;
   kind: TeamKind;
@@ -33,6 +35,8 @@ export default function AddTeamMemberModal({
   onCreated: (m: TeamMember) => void;
   // true inside the property form: no email is sent now, it is sent when the property is saved.
   defer?: boolean;
+  // Already-created people that can be picked instead of creating a new account.
+  existing?: Person[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -41,6 +45,7 @@ export default function AddTeamMemberModal({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formKey, setFormKey] = useState(0);
   const [idType, setIdType] = useState<IdTypeValue>("PAN");
+  const [picked, setPicked] = useState<Person | null>(null);
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
@@ -58,9 +63,23 @@ export default function AddTeamMemberModal({
   const label = kind === "coOwner" ? "Co-owner" : "Manager";
   const fe = (k: string) => fieldErrors[k] && <span role="alert" className="text-xs text-destructive sm:col-span-2">{fieldErrors[k]}</span>;
 
+  function pick(id: string) {
+    const p = existing.find((x) => x.id === id) ?? null;
+    setPicked(p);
+    setError("");
+    setFieldErrors({});
+    if (p?.idType && (ID_TYPES as readonly string[]).includes(p.idType)) setIdType(p.idType as IdTypeValue);
+    setFormKey((k) => k + 1);
+  }
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     e.stopPropagation();
+    if (picked) {
+      onCreated({ id: picked.id, name: picked.name, email: picked.email, kind });
+      onClose();
+      return;
+    }
     const form = e.currentTarget;
     setBusy(true);
     setError("");
@@ -98,15 +117,26 @@ export default function AddTeamMemberModal({
           <button type="button" onClick={onClose} aria-label="Close"><X className="h-5 w-5" /></button>
         </div>
 
+        {kind === "manager" && existing.length > 0 && (
+          <div className="border-b border-cream px-5 py-4">
+            <F label="Pick an existing manager (optional)">
+              <select className="field" value={picked?.id ?? ""} onChange={(e) => pick(e.target.value)}>
+                <option value="">+ Create a new manager</option>
+                {existing.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.email}</option>)}
+              </select>
+            </F>
+          </div>
+        )}
+
         <form ref={formRef} key={formKey} onSubmit={onSubmit} className="min-h-0 flex-1 overflow-y-auto p-5">
-          <div className="flex flex-col gap-5 lg:flex-row">
+          <fieldset disabled={!!picked} className="min-w-0 border-0 p-0"><div className="flex flex-col gap-5 lg:flex-row">
             <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2">
-              <F label="Full legal name" req><input className="field" name="name" placeholder="e.g. Rahul Sharma" required />{fe("name")}</F>
-              <F label="Age"><input className="field" name="age" type="number" inputMode="numeric" min={18} max={100} placeholder="e.g. 35" />{fe("age")}</F>
-              <F label="Email" req><input className="field" name="email" type="email" placeholder="e.g. rahul@example.com" required />{fe("email")}</F>
-              <F label="Mobile number" req><input className="field" name="phone" type="tel" placeholder="e.g. 98765 43210" required />{fe("phone")}</F>
-              <ExperienceFields fe={fe} />
-              <F label="Temporary password" req wide><PasswordInput className="field" name="password" minLength={8} placeholder="At least 8 characters" required />{fe("password")}</F>
+              <F label="Full legal name" req><input className="field" name="name" defaultValue={picked?.name ?? ""} placeholder="e.g. Rahul Sharma" required />{fe("name")}</F>
+              <F label="Age"><input className="field" name="age" defaultValue={picked?.age ?? ""} type="number" inputMode="numeric" min={18} max={100} placeholder="e.g. 35" />{fe("age")}</F>
+              <F label="Email" req><input className="field" name="email" defaultValue={picked?.email ?? ""} type="email" placeholder="e.g. rahul@example.com" required />{fe("email")}</F>
+              <F label="Mobile number" req><input className="field" name="phone" defaultValue={picked?.phone ?? ""} type="tel" placeholder="e.g. 98765 43210" required />{fe("phone")}</F>
+              <ExperienceFields fe={fe} appointedAt={picked?.appointedAt} pastMonths={picked?.pastMonths} />
+              {!picked && <F label="Temporary password" req wide><PasswordInput className="field" name="password" minLength={8} placeholder="At least 8 characters" required />{fe("password")}</F>}
 
               <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:col-span-2">Identity &amp; address <span className="font-normal normal-case">· only the last 4 characters of the ID number are stored</span></p>
               <F label="ID type" req>
@@ -115,24 +145,24 @@ export default function AddTeamMemberModal({
                 </select>
                 {fe("idType")}
               </F>
-              <F label="ID number" req><input className="field" name="idNumber" placeholder={ID_PLACEHOLDER[idType]} autoComplete="off" required />{fe("idNumber")}</F>
-              <FileDrop onClear={() => {}} name="document" accept={ACCEPT} req title="Upload ID photo or PDF" hint="JPG, PNG, WebP or PDF, up to 10 MB" />
-              {fe("document")}
-              <F label="Street address" req wide><input className="field" name="addressLine1" placeholder="e.g. 12, Gandhi Nagar" required />{fe("addressLine1")}</F>
-              <F label="Address line 2 (optional)" wide><input className="field" name="addressLine2" placeholder="e.g. Near City Mall" />{fe("addressLine2")}</F>
-              <F label="City" req><input className="field" name="city" placeholder="e.g. Ratlam" required />{fe("city")}</F>
-              <F label="State" req><input className="field" name="state" placeholder="e.g. Madhya Pradesh" required />{fe("state")}</F>
-              <F label="PIN code" req><input className="field" name="postalCode" inputMode="numeric" placeholder="e.g. 457001" required />{fe("postalCode")}</F>
+              <F label="ID number" req><input className="field" name="idNumber" defaultValue={picked?.idNumberMasked ?? ""} placeholder={ID_PLACEHOLDER[idType]} autoComplete="off" required />{fe("idNumber")}</F>
+              {!picked && <><FileDrop onClear={() => {}} name="document" accept={ACCEPT} req title="Upload ID photo or PDF" hint="JPG, PNG, WebP or PDF, up to 10 MB" />
+              {fe("document")}</>}
+              <F label="Street address" req wide><input className="field" name="addressLine1" defaultValue={picked?.addressLine1 ?? ""} placeholder="e.g. 12, Gandhi Nagar" required />{fe("addressLine1")}</F>
+              <F label="Address line 2 (optional)" wide><input className="field" name="addressLine2" defaultValue={picked?.addressLine2 ?? ""} placeholder="e.g. Near City Mall" />{fe("addressLine2")}</F>
+              <F label="City" req><input className="field" name="city" defaultValue={picked?.city ?? ""} placeholder="e.g. Ratlam" required />{fe("city")}</F>
+              <F label="State" req><input className="field" name="state" defaultValue={picked?.state ?? ""} placeholder="e.g. Madhya Pradesh" required />{fe("state")}</F>
+              <F label="PIN code" req><input className="field" name="postalCode" defaultValue={picked?.postalCode ?? ""} inputMode="numeric" placeholder="e.g. 457001" required />{fe("postalCode")}</F>
 
-              <ToggleRow title="I collected these details and the ID document with this person's consent and they are genuine. *" name="consentDeclared" required />
-              {fe("consentDeclared")}
+              {!picked && <><ToggleRow title="I collected these details and the ID document with this person's consent and they are genuine. *" name="consentDeclared" required />
+              {fe("consentDeclared")}</>}
             </div>
 
             <div className="order-first lg:order-none lg:w-72 lg:shrink-0">
-              <PhotoPick variant="tile" />
+              <PhotoPick variant="tile" current={picked?.photoPath} />
               {fe("photo")}
             </div>
-          </div>
+          </div></fieldset>
 
           {error && <p role="alert" className="mt-5 rounded-2xl bg-destructive/10 px-5 py-3 text-sm text-destructive">{error}</p>}
         </form>
@@ -140,7 +170,7 @@ export default function AddTeamMemberModal({
         <div className="flex justify-end gap-3 border-t border-cream p-4">
           <button type="button" onClick={onClose} className="rounded-full bg-cream px-6 py-3 hover:bg-cream/70">Cancel</button>
           <button type="button" disabled={busy} onClick={() => formRef.current?.requestSubmit()} className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-primary-foreground hover:bg-ink disabled:opacity-60">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />}{busy ? "Creating…" : `Create ${label.toLowerCase()}`}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}{picked ? `Assign ${label.toLowerCase()}` : busy ? "Creating…" : `Create ${label.toLowerCase()}`}
           </button>
         </div>
       </div>

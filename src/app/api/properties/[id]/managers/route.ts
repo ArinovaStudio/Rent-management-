@@ -24,9 +24,15 @@ async function guard(req: Request, params: Promise<{ id: string }>) {
   if (!manager || manager.role !== "PROPERTY_MANAGER") {
     return { error: NextResponse.json({ error: "Choose a valid manager." }, { status: 400 }) };
   }
-  // A Property Admin can only use managers they created; Super Admin can use any.
+  // A Property Admin can only use managers they created or already manage one of their properties; Super Admin can use any.
   if (me.role === "PROPERTY_ADMIN" && manager.createdById !== me.id) {
+    const onMine = await prisma.propertyManager.findFirst({
+      where: { managerId: manager.id, property: { ownerId: me.id } },
+      select: { id: true },
+    });
+    if (!onMine) {
     return { error: NextResponse.json({ error: "That manager isn't one of your accounts." }, { status: 403 }) };
+    }
   }
   if (!(await isVerifiedManager(manager.id))) {
     return { error: NextResponse.json({ error: "This manager hasn't been verified yet." }, { status: 409 }) };

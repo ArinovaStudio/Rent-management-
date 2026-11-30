@@ -23,6 +23,18 @@ export default async function PropertyManagersPage({ params }: { params: Promise
   });
   if (!property || !canEditProperty(me, property)) notFound();
 
+  // Managers this admin already created (Super Admin: all) for the "pick existing" dropdown.
+  const mine = await prisma.user.findMany({
+    where: {
+      role: "PROPERTY_MANAGER",
+      ...(me.role === "SUPER_ADMIN" ? {} : {
+        OR: [{ createdById: me.id }, { managedProperties: { some: { property: { ownerId: me.id } } } }],
+      }),
+    },
+    orderBy: { name: "asc" },
+    select: userSel,
+  });
+
   return (
     <AdminShell role={me.role} name={me.name ?? "Account"}>
       <div className="mb-8 flex flex-wrap items-center gap-4">
@@ -37,6 +49,7 @@ export default async function PropertyManagersPage({ params }: { params: Promise
         propertyId={property.id}
         people={property.managers.map((m) => makePerson(me, "manager", m.manager))}
         canAdd={me.role === "SUPER_ADMIN" || me.role === "PROPERTY_ADMIN"}
+        existing={mine.map((u) => makePerson(me, "manager", u))}
       />
     </AdminShell>
   );

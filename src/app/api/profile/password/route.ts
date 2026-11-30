@@ -7,8 +7,8 @@ import { validatePassword } from "@/lib/owner-validation";
 import { startSession } from "@/lib/session";
 
 // Changes the signed-in user's password.
-//  - Account created by an admin (temporary password): body { currentPassword, newPassword }
-//  - Account the person signed up for themselves:      body { code, newPassword }  (code from /password/code)
+//  - Account created by an admin and still on the temporary password: body { currentPassword, newPassword }
+//  - Everyone else (signed up themselves, or already changed the temporary password): body { code, newPassword }  (code from /password/code)
 // Every other session of this user is signed out, and this browser gets a fresh one.
 export async function POST(req: Request) {
   const me = await getCurrentUser();
@@ -19,7 +19,9 @@ export async function POST(req: Request) {
   const pwError = validatePassword(newPassword, me.email);
   if (pwError) return NextResponse.json({ error: pwError, field: "newPassword" }, { status: 400 });
 
-  if (me.createdById) {
+  // Still on the password an admin gave them? Then they prove it with that password. Once they have changed it themselves, they use an emailed code like everyone else.
+  const temporary = !!me.createdById && !me.passwordChangedAt;
+  if (temporary) {
     const current = typeof b.currentPassword === "string" ? b.currentPassword : "";
     const ok = !!me.passwordHash && (await bcrypt.compare(current, me.passwordHash));
     if (!ok) return NextResponse.json({ error: "Your current password is incorrect.", field: "currentPassword" }, { status: 400 });
@@ -31,7 +33,7 @@ export async function POST(req: Request) {
   }
 
   await prisma.$transaction([
-    prisma.user.update({ where: { id: me.id }, data: { passwordHash: await bcrypt.hash(newPassword, 12) } }),
+    prisma.user.update({ where: { id: me.id }, data: { passwordHash: await bcrypt.hash(newPassword, 12), passwordChangedAt: new Date() } }),
     prisma.refreshToken.updateMany({ where: { userId: me.id, revokedAt: null }, data: { revokedAt: new Date() } }),
   ]);
 

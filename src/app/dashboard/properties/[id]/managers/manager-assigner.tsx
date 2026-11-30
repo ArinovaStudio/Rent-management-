@@ -48,8 +48,8 @@ function PersonCard({ p, busy, canEdit, canRemove, onOpen, onEdit, onRemove }: {
   );
 }
 
-export default function ManagerAssigner({ mode, propertyId, people, canAdd }: {
-  mode: "owners" | "managers"; propertyId: string; people: Person[]; canAdd: boolean;
+export default function ManagerAssigner({ mode, propertyId, people, canAdd, existing = [] }: {
+  mode: "owners" | "managers"; propertyId: string; people: Person[]; canAdd: boolean; existing?: Person[];
 }) {
   const refresh = useSoftRefresh();
   const [adding, setAdding] = useState<TeamKind | null>(null);
@@ -116,6 +116,7 @@ export default function ManagerAssigner({ mode, propertyId, people, canAdd }: {
         <AddTeamMemberModal
           open
           kind={adding}
+          existing={existing}
           onClose={() => setAdding(null)}
           onCreated={async (m: TeamMember) => { await call(m.kind, "POST", m.id); }}
         />

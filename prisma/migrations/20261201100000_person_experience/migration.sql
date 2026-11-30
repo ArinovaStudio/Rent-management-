@@ -1,3 +1,4 @@
 -- AlterTable
-ALTER TABLE "OwnerProfile" ADD COLUMN "appointedAt" TIMESTAMP(3),
-ADD COLUMN "pastExperienceMonths" INTEGER;
+ALTER TABLE "OwnerProfile"
+ADD COLUMN IF NOT EXISTS "appointedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS "pastExperienceMonths" INTEGER;
