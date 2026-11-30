@@ -108,7 +108,7 @@ export default function ProfileHeader({ values, photoPath, chips, memberSince, h
           </div>
         </div>
         <div className="pt-2 text-right text-sm flex flex-col items-end">
-          <div ref={box} className="self-end">
+          <div ref={box} className="relative self-end">
             <button type="button" aria-label="More options" aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="flex h-9 w-9 items-center justify-center rounded-full bg-cream text-foreground hover:bg-cream/70"><MoreHorizontal className="h-5 w-5" /></button>
             {menu && (
               <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-52 rounded-2xl bg-background p-2 shadow-lg ring-1 ring-black/10">
