@@ -173,7 +173,7 @@ function ChangePasswordByCode({ email, hasPassword }: { email: string; hasPasswo
 }
 
 export default function ProfileForms({ isSuperAdmin, createdByAdmin, emailVerified, hasPassword, email }: { isSuperAdmin: boolean; createdByAdmin: boolean; emailVerified: boolean; hasPassword: boolean; email: string }) {
-  if (createdByAdmin) return <ChangeTemporaryPassword />;
+  if (createdByAdmin) return <div className="space-y-6">{!emailVerified && <VerifyEmail email={email} />}<ChangeTemporaryPassword /></div>;
   return (
     <>
       {!emailVerified && !isSuperAdmin && <VerifyEmail email={email} />}
