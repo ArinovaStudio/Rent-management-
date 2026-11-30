@@ -32,18 +32,20 @@ export function AdminShell({ role, name, children }: { role: string; name?: stri
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const isSuper = role === "SUPER_ADMIN";
-<<<<<<< Updated upstream
-  const items =   NAV.filter((n) => (!n.superOnly || isSuper) && !n.hideFor?.includes(role)).map((n) => (n.title === "Properties" ? { ...n, url: propertiesBase(role) } : n.title === "Dashboard" ? { ...n, url: isSuper ? "/admin/dashboard" : "/dashboard" } : n));  // Most specific match wins, so /dashboard/admin/kyc doesn't also light up "Dashboard".
-  const active = items.filter((n) => !n.soon && (path === n.url || path.startsWith(`${n.url}/`))).sort((a, b) => b.url.length - a.url.length)[0]?.url;
-=======
+
   const items: Item[] = NAV.filter((n) => (!n.superOnly || isSuper) && !n.hideFor?.includes(role)).map((n) =>
     n.title === "Properties" ? { ...n, url: propertiesBase(role) }
     : n.title === "Dashboard" ? { ...n, url: isSuper ? "/admin/dashboard" : "/dashboard" }
-    // Managers go straight to the step-by-step form; the ticket list and ticket pages still keep this item lit
     : n.title === "Issues" && role === "PROPERTY_MANAGER" ? { ...n, title: "Raise an issue", url: "/dashboard/issues/new", icon: Megaphone, also: "/dashboard/issues" }
-    : n);  // Most specific match wins, so /dashboard/admin/kyc doesn't also light up "Dashboard".
-  const active = items.filter((n) => !n.soon && (path === n.url || path.startsWith(`${n.url}/`) || (!!n.also && (path === n.also || path.startsWith(`${n.also}/`))))).sort((a, b) => b.url.length - a.url.length)[0]?.url;
->>>>>>> Stashed changes
+    : n
+  );
+
+  const active = items.filter((n) =>
+    !n.soon &&
+    (path === n.url ||
+      path.startsWith(`${n.url}/`) ||
+      (!!n.also && (path === n.also || path.startsWith(`${n.also}/`))))
+  ).sort((a, b) => b.url.length - a.url.length)[0]?.url;
   const label = collapsed ? "lg:hidden" : "";
 
   return (

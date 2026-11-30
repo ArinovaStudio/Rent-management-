@@ -191,11 +191,12 @@ export function PasswordPanel({ createdByAdmin, hasPassword, email, onDone }: { 
 }
 
 export default function ProfileForms({ isSuperAdmin, createdByAdmin, emailVerified, hasPassword, email }: { isSuperAdmin: boolean; createdByAdmin: boolean; emailVerified: boolean; hasPassword: boolean; email: string }) {
-<<<<<<< Updated upstream
-  if (createdByAdmin) return <div className="space-y-6">{!emailVerified && <VerifyEmail email={email} />}<ChangeTemporaryPassword /></div>;
-=======
-  if (createdByAdmin) return <ChangeTemporaryPassword showHeading={true} />;
->>>>>>> Stashed changes
+  if (createdByAdmin) return (
+    <div className="space-y-6">
+      {!emailVerified && <VerifyEmail email={email} />}
+      <ChangeTemporaryPassword showHeading={true} />
+    </div>
+  );
   return (
     <>
       {!emailVerified && !isSuperAdmin && <VerifyEmail email={email} />}
