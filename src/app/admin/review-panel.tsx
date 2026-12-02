@@ -2,11 +2,10 @@
 import { useState } from "react";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { authFetch } from "@/lib/fetch-auth";
+import { apiError } from "@/lib/api-error";
 
-// `doneLabel`: the decision is already made, so the button shows it (e.g. "Approved") and can't be pressed
 type Option = { action: string; label: string; needsNote: boolean; doneLabel?: string };
 
-// Approve / reject / request-info buttons with one shared note box. `url` is the review endpoint.
 export default function ReviewPanel({ url, options }: { url: string; options: Option[] }) {
   const refresh = useSoftRefresh();
   const [note, setNote] = useState("");
@@ -24,7 +23,7 @@ export default function ReviewPanel({ url, options }: { url: string; options: Op
     });
     const body = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(body.error ?? "Something went wrong.");
+    if (!res.ok) return setError(apiError(res, body));
     setNote("");
     refresh();
   }

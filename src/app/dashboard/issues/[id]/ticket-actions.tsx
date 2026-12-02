@@ -4,6 +4,7 @@ import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { authFetch } from "@/lib/fetch-auth";
 import { toast } from "@/lib/toast";
+import { apiError } from "@/lib/api-error";
 
 const primary = "flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60";
 const soft = "flex items-center gap-2 rounded-full bg-cream px-5 py-2.5 text-sm hover:bg-cream/70 disabled:cursor-not-allowed disabled:opacity-60";
@@ -27,7 +28,7 @@ export default function TicketActions({ issueId, status, canUpdate, canEscalate 
     try {
       const res = await authFetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.error ?? "Something went wrong."); toast(data.error ?? "Something went wrong.", "error"); return false; }
+      if (!res.ok) { setError(apiError(res, data)); toast(apiError(res, data), "error"); return false; }
       toast(ok);
       refresh();
       return true;

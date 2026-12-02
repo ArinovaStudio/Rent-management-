@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Panel } from "@/components/admin/AdminShell";
@@ -6,7 +7,7 @@ import { Panel } from "@/components/admin/AdminShell";
 export function PageTop({ href, title, sub, right }: { href: string; title: string; sub?: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-center gap-4">
-      <Link href={href} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-background hover:bg-cream"><ArrowLeft className="h-5 w-5" /></Link>
+      <BackButton fallback={href} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-background hover:bg-cream"><ArrowLeft className="h-5 w-5" /></BackButton>
       <div className="mr-auto min-w-0">
         <h1 className="text-4xl font-medium tracking-tight">{title}</h1>
         {sub && <div className="mt-1 text-muted-foreground">{sub}</div>}

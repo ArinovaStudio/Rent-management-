@@ -1,4 +1,4 @@
-import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -38,7 +38,7 @@ export default async function PropertyManagersPage({ params }: { params: Promise
   return (
     <AdminShell role={me.role} name={me.name ?? "Account"}>
       <div className="mb-8 flex flex-wrap items-center gap-4">
-        <Link href={propertyHome(me.role, property.id)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-background hover:bg-cream"><ArrowLeft className="h-5 w-5" /></Link>
+        <BackButton fallback={propertyHome(me.role, property.id)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-background hover:bg-cream"><ArrowLeft className="h-5 w-5" /></BackButton>
         <div>
           <h1 className="text-4xl font-medium tracking-tight">{property.name}</h1>
           <p className="text-muted-foreground">Managers of this property</p>

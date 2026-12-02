@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import { flatNo } from "@/lib/flat";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
@@ -58,15 +59,15 @@ export default async function PaymentLedgerPage({ params, searchParams }: { para
   return (
     <AdminShell role={me.role} name={me.name ?? "Account"}>
       <div className="mb-8 flex flex-wrap items-center gap-4">
-        <Link href={propertyHome(me.role, property.id)} aria-label="Back" className={navBtn}><ArrowLeft className="h-5 w-5" /></Link>
+        <BackButton fallback={propertyHome(me.role, property.id)} aria-label="Back" className={navBtn}><ArrowLeft className="h-5 w-5" /></BackButton>
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl font-medium tracking-tight">{property.name}</h1>
           <p className="text-muted-foreground">Payment ledger · who has paid rent and bills</p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`${base}?period=${shift(period, -1)}`} aria-label="Previous month" className={navBtn}><ChevronLeft className="h-5 w-5" /></Link>
+          <Link replace href={`${base}?period=${shift(period, -1)}`} aria-label="Previous month" className={navBtn}><ChevronLeft className="h-5 w-5" /></Link>
           <span className="min-w-28 text-center font-medium">{monthLabel(period)}</span>
-          <Link href={`${base}?period=${shift(period, 1)}`} aria-label="Next month" className={navBtn}><ChevronRight className="h-5 w-5" /></Link>
+          <Link replace href={`${base}?period=${shift(period, 1)}`} aria-label="Next month" className={navBtn}><ChevronRight className="h-5 w-5" /></Link>
         </div>
       </div>
       <Panel>

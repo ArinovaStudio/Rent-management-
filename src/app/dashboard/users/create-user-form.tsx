@@ -7,6 +7,7 @@ import { ID_PLACEHOLDER, ID_TYPES, ID_TYPE_LABEL, type IdTypeValue } from "@/lib
 import PasswordInput from "@/components/PasswordInput";
 import PhotoPick from "@/components/PhotoPick";
 import { F, FileDrop, Section, ToggleRow } from "@/app/dashboard/properties/property-sections";
+import { apiError } from "@/lib/api-error";
 
 const LABEL: Record<string, string> = { PROPERTY_ADMIN: "Property Admin", PROPERTY_MANAGER: "Property Manager" };
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
@@ -30,7 +31,7 @@ export default function CreateUserForm({ roles }: { roles: string[] }) {
     const body = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
-      setError(body.error ?? "Something went wrong.");
+      setError(apiError(res, body));
       setFieldErrors(body.fieldErrors ?? {});
       return;
     }

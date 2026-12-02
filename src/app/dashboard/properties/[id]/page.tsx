@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Building2, MapPin } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -97,7 +98,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
   return (
     <AdminShell role={me.role} name={(me as unknown as { name?: string }).name ?? "Account"}>
-      <Link href={listBase} className="mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All properties</Link>
+      <BackButton fallback={listBase} className="mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All properties</BackButton>
       <PageHeader title={p.name} sub={<span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{typeText} · {p.address}, {p.city}</span>} action={isCoOwner ? undefined : <ActiveToggle propertyId={p.id} active={p.isActive} />} />
 
       {/* Every action */}

@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { createContext, useContext, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Check, FileText, Loader2, Upload, X } from "lucide-react";
 
 export type Pair = { a: string; b: string };
@@ -10,11 +10,18 @@ export const toPairs = (v: unknown, ka: string, kb: string): Pair[] =>
     : [];
 
 // Card-style form section: title, optional hint, and a two-column grid for its fields
+// The form puts its current error here. The section it belongs to shows the message at its own top.
+export const FormErrorContext = createContext<{ at: string | null; message: string }>({ at: null, message: "" });
+
 export function Section({ id, title, hint, children }: { id?: string; title: string; hint?: string; children: ReactNode }) {
+  const err = useContext(FormErrorContext);
   return (
     <section id={id} className="scroll-mt-24 rounded-[2rem] bg-background p-6 shadow-sm sm:p-8">
       <h2 className="text-xl font-semibold">{title}</h2>
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
+      {id && err.at === id && err.message && (
+        <p role="alert" data-no-alert-scroll className="mt-4 rounded-2xl bg-destructive/10 px-5 py-3 text-sm text-destructive">{err.message}</p>
+      )}
       <div className="mt-5 grid gap-5 sm:grid-cols-2">{children}</div>
     </section>
   );

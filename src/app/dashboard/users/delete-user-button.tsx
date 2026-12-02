@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
+import { apiError } from "@/lib/api-error";
 
 export default function DeleteUserButton({ id, name, deletesManagers, }: {
   id: string;
@@ -26,7 +27,7 @@ export default function DeleteUserButton({ id, name, deletesManagers, }: {
     if (res.ok) {
       refresh();
     } else {
-      setError((await res.json()).error ?? "Could not delete this account.");
+      setError(apiError(res, await res.json().catch(() => ({}))));
       setBusy(false);
     }
   }

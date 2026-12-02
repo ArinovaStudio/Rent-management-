@@ -39,13 +39,27 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
 
   try {
     const file = await readFile(abs);
-    return new NextResponse(new Uint8Array(file), {
-      headers: {
-        "Content-Type": contentType,
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": isPublic ? "public, max-age=86400" : "private, max-age=300",
-      },
-    });
+    const headers = {
+      "Content-Type": contentType,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": isPublic ? "public, max-age=86400" : "private, max-age=300",
+      "Accept-Ranges": "bytes",
+    };
+    // Browsers ask for a video in pieces ("Range: bytes=0-"). Without a 206 answer, seeking fails and Safari will not play it.
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
+    if (range && (range[1] || range[2])) {
+      const size = file.length;
+      const start = range[1] ? Number(range[1]) : Math.max(size - Number(range[2]), 0); // "-N" means the last N bytes
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+      if (start > end || start >= size) {
+        return new NextResponse(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${size}` } });
+      }
+      return new NextResponse(new Uint8Array(file.subarray(start, end + 1)), {
+        status: 206,
+        headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) },
+      });
+    }
+    return new NextResponse(new Uint8Array(file), { headers });
   } catch {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }

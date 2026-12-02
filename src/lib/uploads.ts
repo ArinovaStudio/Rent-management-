@@ -1,47 +1,15 @@
 import { createHash, randomBytes } from "crypto";
 import { mkdir, writeFile, unlink, readFile } from "fs/promises";
 import path from "path";
+import { DOC_TYPES, TYPES_BY_KIND, MIME_BY_EXT, checkFile, type FileKind } from "./file-rules";
 
-// Files live in <project>/uploads for now. Swap this file for S3/R2 later; nothing else changes.
 export const UPLOAD_ROOT = path.join(process.cwd(), "uploads");
 
-// KYC files live here instead. Nothing in the app serves this folder directly: files are only
-// readable through /api/owner-documents/[id], which checks who is asking.
 export const SENSITIVE_ROOT = path.join(process.cwd(), "private-uploads");
 
-const IMAGE_TYPES: Record<string, string> = {
-  "image/jpeg": ".jpg",
-  "image/png": ".png",
-  "image/webp": ".webp",
-};
+export { MIME_BY_EXT, checkFile };
+export type { FileKind };
 
-const DOC_TYPES: Record<string, string> = { ...IMAGE_TYPES, "application/pdf": ".pdf" };
-const VIDEO_TYPES: Record<string, string> = { "video/mp4": ".mp4", "video/webm": ".webm" };
-const TYPES_BY_KIND = { image: IMAGE_TYPES, doc: DOC_TYPES, video: VIDEO_TYPES };
-const KIND_LABEL = { image: "JPG, PNG or WebP", doc: "PDF, JPG, PNG or WebP", video: "MP4 or WebM" };
-const MAX_MB = { image: 5, doc: 10, video: 50 };
-
-export const MIME_BY_EXT: Record<string, string> = {
-  ".jpg": "image/jpeg",
-  ".png": "image/png",
-  ".webp": "image/webp",
-  ".pdf": "application/pdf",
-  ".mp4": "video/mp4",
-  ".webm": "video/webm",
-};
-
-export type FileKind = "image" | "doc" | "video";
-
-// Returns an error message, or null if the file is fine.
-// Returns an error message, or null if the file is fine.
-export function checkFile(file: File, kind: FileKind): string | null {
-  if (!TYPES_BY_KIND[kind][file.type]) return `${file.name}: only ${KIND_LABEL[kind]} files are allowed.`;
-  if (file.size > MAX_MB[kind] * 1024 * 1024) return `${file.name}: file is larger than ${MAX_MB[kind]} MB.`;
-  return null;
-}
-
-// Saves the file and returns its path relative to the uploads folder, e.g. "images/ab12.jpg".
-// The extension comes from our own whitelist, never from the uploaded file name.
 export async function saveFile(file: File, folder: string, kind: FileKind) {
   const ext = TYPES_BY_KIND[kind][file.type];
   const rel = `${folder}/${randomBytes(12).toString("hex")}${ext}`;
@@ -93,8 +61,7 @@ export async function removeSensitiveFile(rel: string) {
   await unlink(path.join(SENSITIVE_ROOT, rel)).catch(() => {});
 }
 
-// Reads a sensitive file back. All reads go through here, so moving to private encrypted object
-// storage (S3/R2 with server-side encryption) means changing this file and saveSensitiveFile only.
+// Reads a sensitive file back. All reads go through here
 export async function readSensitiveFile(rel: string): Promise<Buffer | null> {
   const abs = path.resolve(SENSITIVE_ROOT, rel);
   if (!abs.startsWith(SENSITIVE_ROOT + path.sep)) return null;

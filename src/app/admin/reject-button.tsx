@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { authFetch } from "@/lib/fetch-auth";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
+import { apiError } from "@/lib/api-error";
 
 export default function RejectButton({ propertyId }: { propertyId: string }) {
   const refresh = useSoftRefresh();
@@ -23,7 +24,7 @@ export default function RejectButton({ propertyId }: { propertyId: string }) {
     });
     const body = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(body.error ?? "Something went wrong.");
+    if (!res.ok) return setError(apiError(res, body));
     setOpen(false);
     setNote("");
     refresh();

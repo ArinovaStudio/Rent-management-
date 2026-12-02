@@ -5,6 +5,7 @@ import { Bell, ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
 import { authFetch } from "@/lib/fetch-auth";
 import { BILL_LABEL, monthLabel } from "@/lib/bills";
 import PaymentHistory from "./payment-history";
+import { apiError } from "@/lib/api-error";
 
 export type LedgerBill = { id: string; type: "ELECTRICITY" | "WATER"; period: string; amount: number; paid: boolean; paidOn: string | null; note: string | null };
 export type LedgerRow = {
@@ -68,7 +69,7 @@ export default function LedgerTable({ floors, rows: serverRows, period, property
     try {
       const res = await authFetch(url, { ...init, headers: { "Content-Type": "application/json" } });
       const body = await res.json().catch(() => ({}));
-      setMsg({ ok: res.ok, text: body.message ?? (res.ok ? done ?? "Saved." : body.error ?? "Something went wrong.") });
+      setMsg({ ok: res.ok, text: body.message ?? (res.ok ? done ?? "Saved." : apiError(res, body)) });
       if (res.ok) apply?.();
       return res.ok;
     } catch {

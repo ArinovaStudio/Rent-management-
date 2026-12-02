@@ -9,6 +9,7 @@ import { ID_TYPE_LABEL, type IdTypeValue } from "@/lib/owner-validation";
 import PhotoPick from "@/components/PhotoPick";
 import { F, FileDrop } from "../../property-sections";
 import ExperienceFields from "../../experience-fields";
+import { apiError } from "@/lib/api-error";
 
 export type PersonKind = "owner" | "coOwner" | "manager";
 export type PersonDoc = { id: string; name: string; type: string };
@@ -133,7 +134,7 @@ export function PersonEditDialog({ propertyId, endpoint, person: p, onClose, onS
     const res = await authFetch(endpoint ?? `/api/properties/${propertyId}/people/${p.id}`, { method: "PATCH", body: new FormData(e.currentTarget) });
     const body = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) { setError(body.error ?? "Something went wrong."); setFieldErrors(body.fieldErrors ?? {}); return; }
+    if (!res.ok) { setError(apiError(res, body)); setFieldErrors(body.fieldErrors ?? {}); return; }
     toast(`${body.name} updated`);
     onSaved(body.name);
     onClose();

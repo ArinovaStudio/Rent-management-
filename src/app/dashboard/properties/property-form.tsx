@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import { useRouter } from "next/navigation";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { ArrowLeft, Bath as BathIcon, BedDouble, ChevronLeft, ChevronRight, Eye, FileText, ImagePlus, MapPin, Maximize, Plus, Star, X } from "lucide-react";
 import { authFetch } from "@/lib/fetch-auth";
 import MapPicker, { MAP_UPDATE_EVENT } from "./map-picker";
 import NearbyPlaces from "./nearby-places";
-import { F, FileDrop, Section, SavingOverlay, TagPicker, ToggleRow, shortName, toPairs, type Pair } from "./property-sections";
+import { F, FileDrop, FormErrorContext, Section, SavingOverlay, TagPicker, ToggleRow, shortName, toPairs, type Pair } from "./property-sections";
+import { errorSection } from "@/lib/form-error";
 import {
   AMENITY_PRESETS, FEATURE_PRESETS, PG_AMENITY_PRESETS, PG_FEATURE_PRESETS,
   type ListingClient, type ListedBy
@@ -27,6 +28,7 @@ import { BuildingFlatsCard, BuildingFlatsModal, flatIssue } from "./building-fla
 import { SpecificationsCard, SpecificationsModal, type Specs } from "./specifications";
 import OwnerTeamSection from "./owner-team-section";
 import type { TeamMember } from "./add-team-member-modal";
+import { apiError } from "@/lib/api-error";
 
 type GalleryItem = { key: string; src: string; id?: string; file?: File };
 type PType = "PG" | "APARTMENT" | "FLAT" | "BUILDING";
@@ -188,6 +190,8 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
   const [yearBuilt, setYearBuilt] = useState(L?.yearBuilt != null ? String(L.yearBuilt) : "");
   const [developer, setDeveloper] = useState(L?.developer ?? "");
   const [error, setError] = useState("");
+  const [errorAt, setErrorAt] = useState<string | null>(null); // id of the section the error belongs to
+  const [videoRemoved, setVideoRemoved] = useState(false); // user chose to delete the saved video
   const [busy, setBusy] = useState(false);
 
   const isPG = type === "PG";
@@ -279,10 +283,19 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
     e.preventDefault();
     setBusy(true);
     setError("");
+    setErrorAt(null);
     const stop = (msg: string) => {
+      // Show the message inside the section it is about and scroll there, not to the top of the page.
+      const guess = errorSection(msg);
+      const at = guess && document.getElementById(guess) ? guess : null;
       setError(msg);
+      setErrorAt(at);
       setBusy(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      requestAnimationFrame(() => {
+        const el = at ? document.getElementById(at) : null;
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      });
     };
 
     const fd = new FormData(e.currentTarget);
@@ -372,10 +385,10 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
     });
     const body = await res.json().catch(() => ({}));
     if (res.ok) {
-      router.push(`${base}?saved=${body.status === "PENDING" ? "pending" : "live"}`);
+      router.replace(`${base}?saved=${body.status === "PENDING" ? "pending" : "live"}`);
       refresh();
     } else {
-      stop(body.error ?? "Something went wrong.");
+      stop(apiError(res, body));
     }
   }
 
@@ -389,6 +402,7 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
   }
 
   return (
+    <FormErrorContext.Provider value={{ at: errorAt, message: error }}>
     <form onSubmit={onSubmit} onKeyDown={onEnterKey} className="tw block">
       {busy && <SavingOverlay label={editing ? "Saving changes…" : "Creating property…"} />}
 
@@ -399,18 +413,18 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
       {modal === "bedrooms" && <BedroomConfigModal sharing={sharing} cards={sharing ? rooms : unitRooms} declaredRooms={declaredRooms} maxSeats={maxSeats} onSave={saveBedrooms} onClose={() => setModal(null)} />}
 
       <div className="mb-8 flex flex-wrap items-center gap-4">
-        <Link href={backTo} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-background hover:bg-cream"><ArrowLeft className="h-5 w-5" /></Link>
+        <BackButton fallback={backTo} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-background hover:bg-cream"><ArrowLeft className="h-5 w-5" /></BackButton>
         <div className="mr-auto">
           <h1 className="text-4xl font-medium tracking-tight">{editing ? "Edit property" : "Add property"}</h1>
           <p className="text-muted-foreground">{editing ? initial!.name : "Fill in every detail tenants see on the listing page."}</p>
         </div>
-        <Link href={backTo} className="rounded-full bg-background px-6 py-3 font-medium shadow-sm ring-1 ring-black/15">Cancel</Link>
+        <BackButton fallback={backTo} className="rounded-full bg-background px-6 py-3 font-medium shadow-sm ring-1 ring-black/15">Cancel</BackButton>
         {/* <button disabled={busy} className="rounded-full bg-primary px-6 py-3 text-primary-foreground hover:bg-ink disabled:opacity-60">
           {busy ? "Saving…" : editing ? "Update property" : "Create property"}
         </button> */}
       </div>
 
-      {error && <p role="alert" className="mb-6 rounded-2xl bg-destructive/10 px-5 py-3 text-sm text-destructive">{error}</p>}
+      {error && !errorAt && <p role="alert" className="mb-6 rounded-2xl bg-destructive/10 px-5 py-3 text-sm text-destructive">{error}</p>}
 
       <div className="grid gap-6 xl:grid-cols-[200px_1fr_340px]">
         <nav className="hidden xl:block">
@@ -457,13 +471,22 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
               )}
             </div>
             <div className="border-t border-cream pt-4 sm:col-span-2"><p className="font-medium">Video tour</p></div>
-            <FileDrop name="video" accept="video/mp4,video/webm" title="Upload a property video" hint="MP4 or WebM · up to 50 MB" />
             {L?.videoPath && (
-              <>
-                <ToggleRow title="Remove existing video" desc="Switch on to delete the current video when you save." name="removeVideo" />
-                <a href={`/api/uploads/${L.videoPath}`} target="_blank" rel="noreferrer" className="w-fit text-sm text-primary hover:underline">View current video</a>
-              </>
+              <div className="rounded-2xl bg-cream/60 p-4 sm:col-span-2">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <p className="font-medium">{videoRemoved ? "This video will be deleted when you save" : "Current video"}</p>
+                  <button type="button" onClick={() => setVideoRemoved((v) => !v)}
+                    className={`rounded-full bg-background px-4 py-2 text-sm font-medium shadow-sm ring-1 ring-black/15 hover:bg-cream ${videoRemoved ? "" : "text-destructive"}`}>
+                    {videoRemoved ? "Undo remove" : "Remove video"}
+                  </button>
+                </div>
+                {videoRemoved
+                  ? <input type="hidden" name="removeVideo" value="on" />
+                  : <video controls preload="metadata" src={`/api/uploads/${L.videoPath}`} className="aspect-video w-full rounded-xl bg-black" />}
+                <p className="mt-2 text-xs text-muted-foreground">To replace it, choose a new video below and save.</p>
+              </div>
             )}
+            <FileDrop name="video" accept="video/mp4,video/webm" title={L?.videoPath ? "Upload a new video to replace it" : "Upload a property video"} hint="MP4 or WebM · up to 50 MB" />
           </Section>
 
           <Section id="basics" title="Basics">
@@ -696,5 +719,6 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
         </aside>
       </div>
     </form>
+    </FormErrorContext.Provider>
   );
 }

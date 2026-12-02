@@ -1,12 +1,14 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
 import BrandMark from "@/components/BrandMark";
+import BackButton from "@/components/BackButton";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Banknote, Check, CreditCard, Download, Landmark, Pencil, QrCode, Receipt, Send, Smartphone, Users, X } from "lucide-react";
 import { qrModules } from "@/lib/qr";
 import { authFetch } from "@/lib/fetch-auth";
 import { BILL_LABEL, billDueDate, fmtDate, inr, monthLabel } from "@/lib/bills";
 import { invoiceTotals, money, type DraftBill, type InvoiceData, type InvoiceItem, type TaxEdit } from "@/lib/invoice";
+import { apiError } from "@/lib/api-error";
 
 const fieldCls = "w-full rounded-2xl bg-cream/60 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary";
 
@@ -180,7 +182,7 @@ export default function InvoiceView({ invoice: base, draft, taxEdit }: { invoice
       : { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ type: draft.type, period, amount, taxPct: taxes.BILL ?? 0, note, paid: false }) });
     const data = await res.json().catch(() => ({}));
     setGenBusy(false);
-    if (!res.ok) return setGenError(data.error ?? "Something went wrong.");
+    if (!res.ok) return setGenError(apiError(res, data));
     setEdited(!!existing);
     setSaved({ id: data.id });
   }
@@ -339,7 +341,7 @@ export default function InvoiceView({ invoice: base, draft, taxEdit }: { invoice
       {/* ================= Sidebar (right) ================= */}
       <aside className="w-full self-start lg:w-80 print:hidden">
         <div className="space-y-5 rounded-[1.75rem] bg-white p-6 shadow-sm lg:sticky lg:top-6">
-          <a href={invoice.backHref} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />{invoice.backLabel ?? "Back to your details"}</a>
+          <BackButton fallback={invoice.backHref} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />{invoice.backLabel ?? "Back to your details"}</BackButton>
 
           <div>
             <h2 className="text-lg font-semibold">Invoice #{invoice.invoiceNo}</h2>

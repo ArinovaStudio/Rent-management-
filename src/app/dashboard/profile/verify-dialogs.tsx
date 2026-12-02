@@ -4,6 +4,7 @@ import Dialog from "./profile-dialog";
 import { authFetch } from "@/lib/fetch-auth";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { toast } from "@/lib/toast";
+import { apiError } from "@/lib/api-error";
 
 const solid = "rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60";
 const ghost = "rounded-full bg-cream px-5 py-2 text-sm font-medium hover:bg-cream/70 disabled:opacity-60";
@@ -12,7 +13,7 @@ const codeBox = "field max-w-[12rem] text-center text-xl tracking-[0.4em]";
 async function post(url: string, body?: unknown) {
   const res = await authFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
-  return res.ok ? { ok: true as const } : { ok: false as const, error: (data.error as string) ?? "Something went wrong." };
+  return res.ok ? { ok: true as const } : { ok: false as const, error: apiError(res, data) };
 }
 
 // ---- Email: send a 6-digit code to the saved address, then confirm it (same endpoints the dashboard banner uses) ----

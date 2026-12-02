@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -40,7 +40,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
 
   return (
     <AdminShell role={me.role} name={name}>
-      <Link href="/dashboard/issues" className="mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All issues</Link>
+      <BackButton fallback="/dashboard/issues" className="mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All issues</BackButton>
       <PageHeader title={`${ticketLabel(issue)} · ${issue.title}`} sub={`${issue.property.name}${issue.room ? ` · ${issue.room.label}` : ""}`} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">

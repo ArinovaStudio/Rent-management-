@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Bath, BedDouble, Check, Circle, ExternalLink, FileCheck2, FileText, MapPin, Ruler, X, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
@@ -45,7 +46,7 @@ export default async function PropertyReview({ params }: { params: Promise<{ id:
     <AdminShell role={me.role} name={name}>
       <div className="mx-auto max-w-[1440px]">
         <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
-          <Link href="/admin/approvals" aria-label="Back to property approvals" className="flex h-10 w-10 items-center justify-center rounded-full bg-background hover:bg-cream"><ArrowLeft className="h-4 w-4" /></Link>
+          <BackButton fallback="/admin/approvals" aria-label="Back to property approvals" className="flex h-10 w-10 items-center justify-center rounded-full bg-background hover:bg-cream"><ArrowLeft className="h-4 w-4" /></BackButton>
           <span className="text-muted-foreground">Property approvals /</span><span className="font-medium">{p.name}</span>
         </div>
 

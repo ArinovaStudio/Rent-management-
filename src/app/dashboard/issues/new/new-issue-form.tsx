@@ -6,6 +6,7 @@ import { Panel } from "@/components/admin/AdminShell";
 import { authFetch } from "@/lib/fetch-auth";
 import { toast } from "@/lib/toast";
 import { CATEGORIES, CATEGORY_LABEL, PRIORITIES, PRIORITY_LABEL } from "@/lib/issue-constants";
+import { apiError } from "@/lib/api-error";
 
 export type PropertyCard = { id: string; name: string; city: string; type: string; isPg: boolean; units: number; open: number };
 type Floor = { key: string; label: string; count: number };
@@ -153,7 +154,7 @@ export default function NewIssueForm({ properties }: { properties: PropertyCard[
       const res = await authFetch(`/api/properties/${pid}/issues`, { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Something went wrong.");
+        setError(apiError(res, data));
         toast(data.error ?? "Could not raise the issue.", "error");
         return;
       }

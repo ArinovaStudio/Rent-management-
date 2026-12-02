@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { authFetch } from "@/lib/fetch-auth";
+import { apiError } from "@/lib/api-error";
 
 type P = { id: string; name: string; rooms: { id: string; label: string }[] };
 
@@ -30,7 +31,7 @@ export default function IssueForm({ properties }: { properties: P[] }) {
     });
     const body = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(body.error ?? "Something went wrong.");
+    if (!res.ok) return setError(apiError(res, body));
     form.reset();
     refresh();
   }

@@ -204,7 +204,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             data: { subjectType: "PROPERTY", subjectId: id, actorId: me.id, action: "RESUBMIT", fromStatus: property.status, toStatus: "PENDING", note: proofData ? "Replaced ownership proof" : null },
           })]
         : []),
-      ...parsed.rooms.map(({ id: roomId, ...r }) => {
+      ...parsed.rooms.map(({ id: roomId, ...r }, i) => {
         const existing = roomId
           ? property.rooms.find((room) => room.id === roomId)
           : null;
@@ -214,12 +214,14 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
               where: { id: roomId },
               data: {
                 ...r,
+                images: finalRoomPhotos[i],
                 occupied: existing ? headcount(existing.allocations) : 0,
               },
             })
           : prisma.room.create({
               data: {
                 ...r,
+                images: finalRoomPhotos[i],
                 occupied: 0,
                 propertyId: id,
               },

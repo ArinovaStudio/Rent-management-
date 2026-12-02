@@ -9,6 +9,7 @@ import {
   type FieldErrors, type IdTypeValue, type AccountTypeValue,
 } from "@/lib/owner-validation";
 import { CONSENTS, POLICY_VERSIONS, type ConsentKey } from "@/lib/policies";
+import { apiError } from "@/lib/api-error";
 
 type ServerState = {
   email: string;
@@ -112,7 +113,7 @@ export default function RegisterPage() {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrors(body.fieldErrors ?? {});
-        setFormError(res.status === 401 ? "Your session expired. Sign in to continue your registration." : body.error ?? "Something went wrong.");
+        setFormError(res.status === 401 ? "Your session expired. Sign in to continue your registration." : apiError(res, body));
         return false;
       }
       return true;

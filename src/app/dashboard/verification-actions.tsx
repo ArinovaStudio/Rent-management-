@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { authFetch } from "@/lib/fetch-auth";
+import { apiError } from "@/lib/api-error";
 
 const btn = "rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground hover:bg-ink disabled:opacity-60";
 const ghost = "rounded-full bg-cream px-5 py-2 text-sm hover:bg-cream/70 disabled:opacity-60";
@@ -21,7 +22,7 @@ export default function VerificationActions({ needsEmail, needsDocument }: { nee
     const res = await authFetch(url, init);
     const body = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) setMsg(body.error ?? "Something went wrong.");
+    if (!res.ok) setMsg(apiError(res, body));
     return res.ok;
   }
 

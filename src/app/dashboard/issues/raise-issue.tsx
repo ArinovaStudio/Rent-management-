@@ -6,6 +6,7 @@ import { ImagePlus, Loader2, Megaphone, X } from "lucide-react";
 import { authFetch } from "@/lib/fetch-auth";
 import { toast } from "@/lib/toast";
 import { CATEGORIES, CATEGORY_LABEL, PRIORITIES, PRIORITY_LABEL } from "@/lib/issue-constants";
+import { apiError } from "@/lib/api-error";
 
 export type RaiseProperty = {
   id: string;
@@ -93,7 +94,7 @@ export default function RaiseIssue({ properties, propertyId, label = "Raise an i
       const res = await authFetch(`/api/properties/${pid}/issues`, { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Something went wrong.");
+        setError(apiError(res, data));
         toast(data.error ?? "Could not raise the issue.", "error");
         return;
       }

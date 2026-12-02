@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/current-user";
 import { AdminShell, Panel } from "@/components/admin/AdminShell";
@@ -23,7 +23,7 @@ export default async function CoOwnerDocumentsPage({ params }: { params: Promise
     <AdminShell role={me.role} name={me.name ?? "Account"}>
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <Link href={propertiesBase(me.role)} className="text-sm text-primary underline">← Back to properties</Link>
+          <BackButton fallback={propertiesBase(me.role)} className="text-sm text-primary underline">← Back to properties</BackButton>
           <h1 className="mt-3 text-3xl font-semibold">Co-owner proof documents</h1>
           <p className="mt-1 text-muted-foreground">{assignment.property.name}</p>
         </div>

@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { authFetch } from "@/lib/fetch-auth";
+import { apiError } from "@/lib/api-error";
 
-// Approve a property straight from its card. Same endpoint as the review page, no note needed.
 export default function ApproveButton({ propertyId }: { propertyId: string }) {
   const refresh = useSoftRefresh();
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export default function ApproveButton({ propertyId }: { propertyId: string }) {
     });
     const body = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(body.error ?? "Something went wrong.");
+    if (!res.ok) return setError(apiError(res, body));
     refresh();
   }
 

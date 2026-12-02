@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowLeft, Banknote, CheckCircle2, Copy, CreditCard, Download, QrCode, Smartphone, X } from "lucide-react";
+import BackButton from "@/components/BackButton";
 import { qrModules } from "@/lib/qr";
 
 export type InvoiceItem = { title: string; description?: string; rate: number; taxPct: number };
@@ -100,7 +101,7 @@ export default function InvoiceView({ data }: { data: InvoiceData }) {
   return (
     <div className="tw min-h-screen bg-cream/60 text-foreground print:bg-white">
       <main className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
-        <a href={data.backHref} className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground print:hidden"><ArrowLeft className="h-4 w-4" />Back to your details</a>
+        <BackButton fallback={data.backHref} className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground print:hidden"><ArrowLeft className="h-4 w-4" />Back to your details</BackButton>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
           {/* ===== Left: invoice ===== */}

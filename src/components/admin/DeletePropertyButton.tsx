@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { Trash2, X } from "lucide-react";
 import { authFetch } from "@/lib/fetch-auth";
 import { toast } from "@/lib/toast";
+import { apiError } from "@/lib/api-error";
 
-// Delete a property. Opens a confirm box where the property name must be typed first.
-// `variant="light"` is for the dark hover panel on the Super Admin cards.
+
 export default function DeletePropertyButton({ propertyId, propertyName, variant = "default" }: { propertyId: string; propertyName: string; variant?: "default" | "light" }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -29,7 +29,7 @@ export default function DeletePropertyButton({ propertyId, propertyName, variant
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(data.error ?? "Something went wrong.");
+    if (!res.ok) return setError(apiError(res, data));
     toast("Property deleted.");
     close();
     router.refresh();

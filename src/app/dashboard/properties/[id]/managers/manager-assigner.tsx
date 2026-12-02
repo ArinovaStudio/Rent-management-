@@ -9,6 +9,7 @@ import { Panel } from "@/components/admin/AdminShell";
 import InfoHint from "@/components/InfoHint";
 import AddTeamMemberModal, { type TeamKind, type TeamMember } from "../../add-team-member-modal";
 import { KIND_LABEL, PersonDetailsDialog, PersonEditDialog, type Person } from "./person-dialogs";
+import { apiError } from "@/lib/api-error";
 
 function PersonCard({ p, busy, canEdit, canRemove, onOpen, onEdit, onRemove }: {
   p: Person; busy: boolean; canEdit: boolean; canRemove: boolean; onOpen: () => void; onEdit: () => void; onRemove: () => void;
@@ -69,7 +70,7 @@ export default function ManagerAssigner({ mode, propertyId, people, canAdd, exis
     });
     const body = await res.json().catch(() => ({}));
     setBusyId("");
-    if (!res.ok) return setError(body.error ?? "Something went wrong.");
+    if (!res.ok) return setError(apiError(res, body));
     refresh();
   }
 

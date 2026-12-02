@@ -3,6 +3,7 @@ import { useState, type ChangeEvent, type ReactNode } from "react";
 import { authFetch } from "@/lib/fetch-auth";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { toast } from "@/lib/toast";
+import { apiError } from "@/lib/api-error";
 
 export type ProfileValues = { name: string; email: string; phone: string; addressLine1: string; addressLine2: string; city: string; state: string; postalCode: string };
 export type ProfileKey = keyof ProfileValues;
@@ -33,7 +34,7 @@ export function useProfileSave(initial: ProfileValues) {
     setBusy(false);
     if (!res.ok) {
       setErrors(data.fieldErrors ?? {});
-      setFormError(data.fieldErrors ? "" : data.error ?? "Something went wrong.");
+      setFormError(data.fieldErrors ? "" : apiError(res, data));
       return false;
     }
     const again = [data.reverify?.email && "email", data.reverify?.phone && "mobile number"].filter(Boolean).join(" and ");

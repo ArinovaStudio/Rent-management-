@@ -3,6 +3,7 @@ import { useState, Suspense } from "react";
 import PasswordInput from "@/components/PasswordInput";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { apiError, NETWORK_ERROR } from "@/lib/api-error";
 
 function LoginForm() {
   const router = useRouter();
@@ -15,13 +16,21 @@ function LoginForm() {
     setBusy(true);
     setError("");
     const f = new FormData(e.currentTarget);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: f.get("email"), password: f.get("password") }),
-    });
-    if (res.ok) return router.push((await res.json()).next ?? "/dashboard");
-    setError((await res.json()).error ?? "Something went wrong.");
+    let res: Response;
+    try {
+      res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: f.get("email"), password: f.get("password") }),
+      });
+    } catch {
+      setError(NETWORK_ERROR);
+      setBusy(false);
+      return;
+    }
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) return router.push(body.next ?? "/dashboard");
+    setError(apiError(res, body));
     setBusy(false);
   }
 

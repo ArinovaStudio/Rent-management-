@@ -4,6 +4,7 @@ import PasswordInput from "@/components/PasswordInput";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
 import { authFetch } from "@/lib/fetch-auth";
 import { toast } from "@/lib/toast";
+import { apiError } from "@/lib/api-error";
 
 const btn = "rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60";
 const ghost = "rounded-full bg-background px-5 py-2.5 text-sm font-medium shadow-sm ring-1 ring-black/15 hover:bg-cream disabled:opacity-60";
@@ -15,7 +16,7 @@ type Result = { ok: boolean; error?: string; field?: string };
 async function post(url: string, body?: unknown): Promise<Result> {
   const res = await authFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
-  return res.ok ? { ok: true } : { ok: false, error: data.error ?? "Something went wrong.", field: data.field };
+  return res.ok ? { ok: true } : { ok: false, error: apiError(res, data), field: data.field };
 }
 
 function NewPasswordFields({ pw, setPw, again, setAgain }: { pw: string; setPw: (v: string) => void; again: string; setAgain: (v: string) => void }) {

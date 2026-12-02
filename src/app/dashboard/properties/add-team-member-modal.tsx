@@ -11,6 +11,7 @@ import PasswordInput from "@/components/PasswordInput";
 import PhotoPick from "@/components/PhotoPick";
 import { F, FileDrop, ToggleRow } from "./property-sections";
 import type { Person } from "./[id]/managers/person-dialogs";
+import { apiError } from "@/lib/api-error";
 
 export type TeamKind = "coOwner" | "manager";
 // `password` is kept in memory only while the property form is open, so the login mail can go out after the property is saved.
@@ -91,7 +92,7 @@ export default function AddTeamMemberModal({
     const body = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
-      setError(body.error ?? "Something went wrong.");
+      setError(apiError(res, body));
       setFieldErrors(body.fieldErrors ?? {});
       return;
     }
