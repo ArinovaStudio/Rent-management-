@@ -1,8 +1,9 @@
 import { prisma } from "./db";
+import { ACTIVITY_ACTIONS } from "./activity";
 
 export async function getHistory(subjectType: "OWNER_KYC" | "PROPERTY", subjectId: string) {
   const events = await prisma.auditEvent.findMany({
-    where: { subjectType, subjectId },
+    where: { subjectType, subjectId, action: { notIn: ACTIVITY_ACTIONS } },
     orderBy: { createdAt: "desc" },
   });
   const actors = await prisma.user.findMany({

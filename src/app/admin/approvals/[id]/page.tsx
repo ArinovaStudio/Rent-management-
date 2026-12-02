@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { requireSuperAdmin } from "@/lib/admin";
 import { STATUS_LABEL as OWNER_STATUS } from "@/lib/owner-status";
 import { AdminShell, Panel } from "@/components/admin/AdminShell";
+import { ACTIVITY_ACTIONS } from "@/lib/activity";
 import { Chip, toneFor } from "../../ui";
 import ReviewPanel from "../../review-panel";
 
@@ -29,7 +30,7 @@ export default async function PropertyReview({ params }: { params: Promise<{ id:
     },
   });
   if (!p) notFound();
-  const history = await prisma.auditEvent.findMany({ where: { subjectType: "PROPERTY", subjectId: p.id }, orderBy: { createdAt: "asc" } });
+  const history = await prisma.auditEvent.findMany({ where: { subjectType: "PROPERTY", subjectId: p.id, action: { notIn: ACTIVITY_ACTIONS } }, orderBy: { createdAt: "asc" } });
   const actorIds = [...new Set(history.map((event) => event.actorId))];
   const actors = actorIds.length ? await prisma.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, name: true } }) : [];
   const actorName = new Map(actors.map((actor) => [actor.id, actor.name]));

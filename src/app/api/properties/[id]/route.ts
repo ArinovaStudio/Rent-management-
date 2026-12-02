@@ -7,6 +7,7 @@ import { parsePropertyForm, MAX_IMAGES, imageOrder } from "@/lib/property-form";
 import { saveFile, removeFile, saveSensitiveFile, removeSensitiveFile } from "@/lib/uploads";
 import { sendTeamEmailsAfterSave, parseLogins } from "@/lib/team-emails";
 import { MAX_CO_OWNERS, MAX_MANAGERS } from "@/lib/team-limits";
+import { logActivity } from "@/lib/activity";
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const me = await getCurrentUser();
@@ -214,7 +215,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
               where: { id: roomId },
               data: {
                 ...r,
-                images: finalRoomPhotos[i],
+                images: finalRoomPhotos[i], // kept photos + the new ones saved above
                 occupied: existing ? headcount(existing.allocations) : 0,
               },
             })
@@ -246,6 +247,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     await Promise.all(categoryMediaRows.map((media) => removeFile(media.path)));
     throw err;
   }
+
+  if (!resubmit) await logActivity(me.id, id, "PROPERTY_EDITED", property.status);
+  for (const u of newCo) await logActivity(me.id, id, "CO_OWNER_ADDED", property.status, u.name);
 
   // Delete the old files only after the database change went through.
   await Promise.all([...removeImages, ...removeDocs, ...removeCategoryMedia].map((f) => removeFile(f.path)));

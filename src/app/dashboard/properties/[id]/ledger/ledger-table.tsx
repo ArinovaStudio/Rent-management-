@@ -6,6 +6,7 @@ import { authFetch } from "@/lib/fetch-auth";
 import { BILL_LABEL, monthLabel } from "@/lib/bills";
 import PaymentHistory from "./payment-history";
 import { apiError } from "@/lib/api-error";
+import { toast } from "@/lib/toast";
 
 export type LedgerBill = { id: string; type: "ELECTRICITY" | "WATER"; period: string; amount: number; paid: boolean; paidOn: string | null; note: string | null };
 export type LedgerRow = {
@@ -41,10 +42,7 @@ function Modal({ title, sub, onClose, children }: { title: string; sub?: string;
   );
 }
 
-// Rent and bill status of every main tenant, one tab per floor.
 export default function LedgerTable({ floors, rows: serverRows, period, propertyId }: { floors: number[]; rows: LedgerRow[]; period: string; propertyId: string }) {
-  // Rows live in local state. A status change updates this state right away instead of asking the server to
-  // re-render the whole page; a new month (new props) replaces it.
   const [rows, setRows] = useState(serverRows);
   useEffect(() => setRows(serverRows), [serverRows]);
   const [floor, setFloor] = useState(floors[0] ?? 0);
@@ -53,7 +51,6 @@ export default function LedgerTable({ floors, rows: serverRows, period, property
   const [editFor, setEditFor] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => setMounted(true), []);
 
   const list = rows.filter((r) => r.floor === floor);
@@ -65,15 +62,14 @@ export default function LedgerTable({ floors, rows: serverRows, period, property
 
   async function call(key: string, url: string, init: RequestInit, done?: string, apply?: () => void) {
     setBusy(key);
-    setMsg(null);
     try {
       const res = await authFetch(url, { ...init, headers: { "Content-Type": "application/json" } });
       const body = await res.json().catch(() => ({}));
-      setMsg({ ok: res.ok, text: body.message ?? (res.ok ? done ?? "Saved." : apiError(res, body)) });
+      toast(body.message ?? (res.ok ? done ?? "Saved." : apiError(res, body)), res.ok ? "success" : "error");
       if (res.ok) apply?.();
       return res.ok;
     } catch {
-      setMsg({ ok: false, text: "Network problem. Try again." });
+      toast("Could not reach the server. Check your internet connection and try again.", "error");
       return false;
     } finally {
       setBusy("");
@@ -98,7 +94,6 @@ export default function LedgerTable({ floors, rows: serverRows, period, property
 
   return (
     <div>
-      {msg && <p role="status" className={`mb-4 rounded-2xl px-5 py-3 text-sm ${msg.ok ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"}`}>{msg.text}</p>}
       <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex flex-wrap gap-2">
         {floors.map((f) => {
@@ -180,7 +175,6 @@ export default function LedgerTable({ floors, rows: serverRows, period, property
 
       {mounted && billsRow && (
         <Modal title="Bills" sub={`${billsRow.name} · Flat ${billsRow.flat}`} onClose={() => setBillsFor(null)}>
-          {msg && <p role="status" className={`mb-4 rounded-2xl px-4 py-3 text-sm ${msg.ok ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"}`}>{msg.text}</p>}
           {billsRow.bills.length === 0 ? (
             <p className="text-sm text-muted-foreground">No bills have been added for this tenant.</p>
           ) : (

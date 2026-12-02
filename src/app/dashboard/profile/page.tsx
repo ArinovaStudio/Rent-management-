@@ -7,6 +7,7 @@ import { ID_TYPE_LABEL, type IdTypeValue } from "@/lib/owner-validation";
 import { SMS_VERIFICATION_ENABLED, STATUS_HELP, STATUS_LABEL } from "@/lib/owner-status";
 import { PRIORITY_LABEL, STATUS_LABEL as ISSUE_STATUS_LABEL, issueScope, ticketLabel, withWho } from "@/lib/issues";
 import { getMyRequests } from "@/lib/requests";
+import { ACTIVITY_ACTIONS } from "@/lib/activity";
 import { propertiesBase } from "@/lib/routes";
 import {
   AccessCard, AccountCard, ActivityCard, ChecklistCard, KycStatusCard, PropertiesCard, StatCard, TeamCard, TicketsCard,
@@ -63,10 +64,10 @@ export default async function ProfilePage() {
     prisma.property.findMany({
       where: propWhere,
       select: {
-        id: true, name: true, type: true, city: true, sharing: true, status: true, ownerId: true, isActive: true,
+        id: true, name: true, type: true, city: true, sharing: true, status: true, ownerId: true, isActive: true, createdAt: true,
         owner: { select: { name: true } },
-        coOwners: { select: { user: { select: { id: true, name: true, email: true } } } },
-        managers: { select: { managerId: true, createdAt: true, manager: { select: { id: true, name: true, email: true } } } },
+        coOwners: { select: { user: { select: { id: true, name: true, email: true, ownerProfile: { select: { phone: true, photoPath: true } } } } } },
+        managers: { select: { managerId: true, createdAt: true, assignedById: true, manager: { select: { id: true, name: true, email: true, ownerProfile: { select: { phone: true, photoPath: true } } } } } },
         rooms: { select: { _count: { select: { allocations: { where: { status: "ACTIVE" } } } } } },
       },
       orderBy: { createdAt: "desc" },
@@ -134,13 +135,14 @@ export default async function ProfilePage() {
   });
 
   // Team = managers and co-owners across my properties (each person once, with how many of my properties they are on)
-  const tally = (list: { id: string; name: string; email: string }[]): TeamRow[] => {
+  type Person = { id: string; name: string; email: string; ownerProfile: { phone: string | null; photoPath: string | null } | null };
+  const tally = (list: Person[]): TeamRow[] => {
     const m = new Map<string, TeamRow>();
     for (const u of list) {
       if (u.id === me.id) continue;
       const row = m.get(u.id);
       if (row) row.count++;
-      else m.set(u.id, { id: u.id, name: u.name, email: u.email, count: 1 });
+      else m.set(u.id, { id: u.id, name: u.name, email: u.email, phone: u.ownerProfile?.phone ?? null, photoPath: u.ownerProfile?.photoPath ?? null, count: 1 });
     }
     return [...m.values()];
   };
@@ -161,11 +163,73 @@ export default async function ProfilePage() {
     date: fmt(i.createdAt) ?? "",
   }));
 
-  const activity: ActivityRow[] = (requests?.items ?? [])
-    .filter((i) => i.reviewedAtMs !== null && i.group !== "REVIEW")
-    .sort((a, b) => (b.reviewedAtMs ?? 0) - (a.reviewedAtMs ?? 0))
-    .slice(0, 4)
-    .map((i) => ({ key: `${i.kind}-${i.id}`, subject: i.kind === "ACCOUNT" ? "your account" : i.title, needsAction: i.group === "ACTION", on: i.reviewedOn, note: i.reviewerNote }));
+  const [logged, myIssues, myReplies, myBills] = isAdmin
+    ? await Promise.all([
+        prisma.auditEvent
+          .findMany({
+            where: { actorId: me.id, OR: [{ subjectType: "PROPERTY", action: { in: ACTIVITY_ACTIONS } }, { action: "RESUBMIT" }] },
+            orderBy: { createdAt: "desc" },
+            take: 20,
+            select: { id: true, subjectType: true, subjectId: true, action: true, note: true, createdAt: true },
+          })
+          .catch(() => []),
+        prisma.issue.findMany({
+          where: { reportedById: me.id },
+          orderBy: { createdAt: "desc" },
+          take: 8,
+          select: { id: true, title: true, ticketNo: true, ticketCode: true, createdAt: true, property: { select: { name: true } } },
+        }),
+        prisma.issueReply.findMany({
+          where: { authorId: me.id, kind: "STATUS", OR: [{ message: { contains: "Resolved" } }, { message: { contains: "Closed" } }] },
+          orderBy: { createdAt: "desc" },
+          take: 8,
+          select: { id: true, createdAt: true, issue: { select: { title: true, ticketNo: true, ticketCode: true, property: { select: { name: true } } } } },
+        }),
+        prisma.residentBill.findMany({
+          where: { createdById: me.id },
+          orderBy: { createdAt: "desc" },
+          take: 8,
+          select: { id: true, type: true, period: true, createdAt: true, allocation: { select: { fullName: true, roomLabel: true, room: { select: { property: { select: { name: true } } } } } } },
+        }),
+      ])
+    : [[], [], [], []];
+
+  type Event = ActivityRow & { at: number };
+  const when = (d: Date) => fmt(d);
+  const propName = new Map(properties.map((p) => [p.id, p.name]));
+  const events: Event[] = [];
+  const add = (key: string, d: Date, verb: string, subject: string) =>
+    events.push({ key, at: d.getTime(), on: when(d), note: null, needsAction: false, verb, subject });
+
+  for (const i of (requests?.items ?? []).filter((x) => x.reviewedAtMs !== null && x.group !== "REVIEW")) {
+    events.push({
+      key: `${i.kind}-${i.id}`, at: i.reviewedAtMs ?? 0, on: i.reviewedOn, note: i.reviewerNote, needsAction: i.group === "ACTION",
+      verb: i.group === "ACTION" ? "Reviewer asked for more information on" : "Reviewer approved",
+      subject: i.kind === "ACCOUNT" ? "your account" : i.title,
+    });
+  }
+  if (isAdmin) {
+    for (const p of properties) {
+      if (p.ownerId === me.id) add(`add-${p.id}`, p.createdAt, "You added the property", p.name);
+      for (const m of p.managers) {
+        if (m.assignedById === me.id) add(`mgr-${p.id}-${m.managerId}`, m.createdAt, `You assigned ${m.manager.name} as manager of`, p.name);
+      }
+    }
+    for (const e of logged) {
+      const name = e.subjectType === "OWNER_KYC" ? "your account" : propName.get(e.subjectId);
+      if (!name) continue;
+      if (e.action === "CO_OWNER_ADDED") add(`log-${e.id}`, e.createdAt, `You added ${e.note ?? "a co-owner"} as co-owner of`, name);
+      else if (e.action === "ROOM_ALLOCATED") add(`log-${e.id}`, e.createdAt, "You allocated", `${e.note ?? "a resident"} · ${name}`);
+      else if (e.action === "RESUBMIT") add(`log-${e.id}`, e.createdAt, "You sent the information the reviewer asked for on", name);
+      else add(`log-${e.id}`, e.createdAt, "You edited the property", name);
+    }
+    for (const i of myIssues) add(`iss-${i.id}`, i.createdAt, "You raised ticket", `${ticketLabel(i)} · ${i.title} (${i.property.name})`);
+    for (const r of myReplies) add(`res-${r.id}`, r.createdAt, "You resolved ticket", `${ticketLabel(r.issue)} · ${r.issue.title} (${r.issue.property.name})`);
+    for (const b of myBills) {
+      add(`bill-${b.id}`, b.createdAt, `You generated a${b.type === "WATER" ? " water" : "n electricity"} bill for`, `${b.allocation.fullName}${b.allocation.roomLabel ? ` · ${b.allocation.roomLabel}` : ""} (${b.allocation.room.property.name}, ${b.period})`);
+    }
+  }
+  const activity: ActivityRow[] = events.sort((a, b) => b.at - a.at).slice(0, 6);
 
   // ---- header ----
   const verified = profile ? profile.verificationStatus === "VERIFIED" : me.role === "SUPER_ADMIN" || !!me.emailVerifiedAt;

@@ -7,6 +7,7 @@ import { canOperateProperty } from "@/lib/property-access";
 import { roomFloor } from "@/lib/room-category";
 import { notify } from "@/lib/mailer";
 import { normalizeMobile } from "@/lib/owner-validation";
+import { logActivity } from "@/lib/activity";
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -175,6 +176,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         }
       }
       const mains = created.out.filter((a) => a.main);
+      await logActivity(me.id, propertyId, "ROOM_ALLOCATED", "ACTIVE", `${[...new Set(created.out.filter((a) => a.primary).map((a) => a.fullName))].join(", ")} → ${[...new Set(created.out.map((a) => a.flat))].join(", ")}`);
       const origin = (process.env.APP_URL ?? new URL(req.url).origin).replace(/\/$/, "");
       await emailTenantWelcome({
         to: email,
@@ -293,6 +295,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       });
     }
 
+    await logActivity(me.id, propertyId, "ROOM_ALLOCATED", "ACTIVE", `${allocation.fullName} → ${allocation.roomLabel ?? allocation.roomCategory ?? "a unit"}`);
     return NextResponse.json({ allocation, housemate: allocation.isHousemate, residentUrl: allocation.isHousemate ? null : `/resident/${allocation.accessToken}` }, { status: 201 });
   } catch (error) {
     const msg = error instanceof Error ? error.message : "";

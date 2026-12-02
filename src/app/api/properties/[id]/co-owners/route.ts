@@ -6,12 +6,13 @@ import { getVerificationStatus } from "@/lib/owner-status";
 import { emailCoOwnerAssignment } from "@/lib/team-emails";
 import { removeSensitiveFile } from "@/lib/uploads";
 import { MAX_CO_OWNERS } from "@/lib/team-limits";
+import { logActivity } from "@/lib/activity";
 
 async function guard(params: Promise<{ id: string }>) {
   const me = await getCurrentUser();
   if (!me) return { error: NextResponse.json({ error: "Not signed in." }, { status: 401 }) };
   const { id } = await params;
-  const property = await prisma.property.findUnique({ where: { id }, select: { id: true, name: true, ownerId: true } });
+  const property = await prisma.property.findUnique({ where: { id }, select: { id: true, name: true, ownerId: true, status: true } });
   if (!property || !canEditProperty(me, property)) {
     return { error: NextResponse.json({ error: "You can't manage this property." }, { status: 403 }) };
   }
@@ -53,6 +54,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (existing) return NextResponse.json({ error: "That person is already a co-owner." }, { status: 409 });
 
   await prisma.propertyCoOwner.create({ data: { propertyId: g.property.id, userId: coOwner.id, assignedById: g.me.id } });
+  await logActivity(g.me.id, g.property.id, "CO_OWNER_ADDED", g.property.status, coOwner.name);
 
   const who = (g.me as unknown as { name?: string }).name ?? "A Property Admin";
   await emailCoOwnerAssignment(g.property.id, coOwner, who);

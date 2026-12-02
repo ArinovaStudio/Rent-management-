@@ -3,6 +3,7 @@ import { Building2, Check, MessageSquare, X } from "lucide-react";
 import { Panel } from "@/components/admin/AdminShell";
 import { Chip } from "@/app/admin/ui";
 import { initialsOf } from "./initials";
+import TeamViewAll from "./team-modal";
 
 export const SHADOW = "shadow-[0_1px_4px_rgba(0,0,0,0.06)]";
 
@@ -38,7 +39,7 @@ export function AccountCard({ rows, idNote, title = "Account", note }: { rows: {
   );
 }
 
-// ---------- Checklist ----------
+// Checklist
 const tick = (done: boolean) => (
   <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? "bg-primary text-primary-foreground" : "bg-cream text-muted-foreground"}`}>{done && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}</span>
 );
@@ -56,7 +57,7 @@ export function ChecklistCard({ items, title = "Verification checklist" }: { ite
   );
 }
 
-// ---------- KYC status ----------
+// KYC status
 const STEPS = ["Contact check", "KYC review", "Verified"];
 
 export function KycStatusCard({ updated, doneCount, message, note, noteDate }: { updated: string; doneCount: number; message: string; note: string | null; noteDate: string }) {
@@ -82,7 +83,7 @@ export function KycStatusCard({ updated, doneCount, message, note, noteDate }: {
   );
 }
 
-// ---------- My properties ----------
+// My properties
 export type PropRow = { id: string; href: string; name: string; sub: string; sub2?: string; status: string; good: boolean; inactive?: boolean };
 
 export function PropertiesCard({ rows, total, viewAll, subtitle }: { rows: PropRow[]; total: number; viewAll: string; subtitle?: string }) {
@@ -111,8 +112,8 @@ export function PropertiesCard({ rows, total, viewAll, subtitle }: { rows: PropR
   );
 }
 
-// ---------- My team ----------
-export type TeamRow = { id: string; name: string; email: string; count: number };
+// My team
+export type TeamRow = { id: string; name: string; email: string; phone: string | null; photoPath: string | null; count: number };
 
 function TeamList({ title, rows }: { title: string; rows: TeamRow[] }) {
   if (rows.length === 0) return null;
@@ -132,32 +133,39 @@ function TeamList({ title, rows }: { title: string; rows: TeamRow[] }) {
   );
 }
 
+const TEAM_PREVIEW = 3;
 export function TeamCard({ managers, coOwners }: { managers: TeamRow[]; coOwners: TeamRow[] }) {
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const hasMore = managers.length > TEAM_PREVIEW || coOwners.length > TEAM_PREVIEW;
   return (
     <Panel className={SHADOW}>
-      <h2 className="text-lg font-semibold">My team</h2>
-      <p className="mb-4 text-sm text-muted-foreground">{plural(managers.length, "manager")} · {plural(coOwners.length, "co-owner")}</p>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">My team</h2>
+          <p className="text-sm text-muted-foreground">{plural(managers.length, "manager")} · {plural(coOwners.length, "co-owner")}</p>
+        </div>
+        {hasMore && <TeamViewAll managers={managers} coOwners={coOwners} />}
+      </div>
       {managers.length + coOwners.length === 0 ? (
         <p className="text-sm text-muted-foreground">No managers or co-owners yet.</p>
       ) : (
         <div className="space-y-5">
-          <TeamList title="Managers" rows={managers} />
-          <TeamList title="Co-owners" rows={coOwners} />
+          <TeamList title="Managers" rows={managers.slice(0, TEAM_PREVIEW)} />
+          <TeamList title="Co-owners" rows={coOwners.slice(0, TEAM_PREVIEW)} />
         </div>
       )}
     </Panel>
   );
 }
 
-// ---------- Recent activity ----------
-export type ActivityRow = { key: string; subject: string; needsAction: boolean; on: string | null; note: string | null };
+// Recent activity
+export type ActivityRow = { key: string; verb: string; subject: string; needsAction: boolean; on: string | null; note: string | null };
 
 export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
   return (
     <Panel className={SHADOW}>
       <h2 className="text-lg font-semibold">Recent activity</h2>
-      <p className="text-sm text-muted-foreground">Reviews of your account and listings</p>
+      <p className="text-sm text-muted-foreground">What you and your team did lately, and review decisions</p>
       {rows.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">Nothing yet.</p>
       ) : (
@@ -166,7 +174,7 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
             <li key={e.key} className="flex gap-3">
               {tick(!e.needsAction)}
               <div className="min-w-0 text-sm">
-                <p>{e.needsAction ? "Reviewer asked for more information on " : "Reviewer approved "}<strong className="font-medium">{e.subject}</strong></p>
+                <p>{e.verb} <strong className="font-medium">{e.subject}</strong></p>
                 <p className="text-xs text-muted-foreground">{e.on}</p>
                 {e.needsAction && e.note && <p className="mt-2 rounded-2xl bg-cream/70 px-3 py-2 text-xs">“{e.note}”</p>}
               </div>
@@ -179,7 +187,7 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
 }
 
 
-// ---------- Manager: what this role can do ----------
+// Manager: what this role can do
 export function AccessCard({ items }: { items: { label: string; allowed: boolean }[] }) {
   return (
     <Panel className={SHADOW}>
@@ -199,7 +207,7 @@ export function AccessCard({ items }: { items: { label: string; allowed: boolean
   );
 }
 
-// ---------- Manager: my recent tickets ----------
+// Manager: my recent tickets
 export type TicketRow = {
   id: string; href: string; title: string; code: string; property: string; priority: string;
   status: string; statusKey: string; with: string; escalated: boolean; date: string;

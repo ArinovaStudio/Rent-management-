@@ -53,7 +53,7 @@ function FlatFields({ r, onChange }: { r: RoomState; onChange: (p: Partial<RoomS
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-3">
-        <F label="Flat number"><input className={sm} value={flatNo(r.label)} onChange={(e) => onChange({ label: e.target.value.trim() ? `Flat ${e.target.value}` : "" })} placeholder="e.g. 101" /></F>
+        <F label="Flat number"><input className={`${sm} cursor-not-allowed opacity-70`} value={flatNo(r.label)} disabled readOnly aria-readonly="true" title="Flat numbers are set automatically and cannot be changed" /></F>
         <F label="Occupancy type">
           <select className={sm} value={r.roomType} onChange={(e) => onChange({ roomType: e.target.value })}>
             <option value="SINGLE">Single</option>

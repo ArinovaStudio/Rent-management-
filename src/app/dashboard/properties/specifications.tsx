@@ -44,13 +44,13 @@ export function SpecificationsCard({ values, kind, onOpen }: { values: Specs; ki
         <button type="button" onClick={onOpen} className={`${primaryBtn} w-full shrink-0 sm:w-auto`}>{rows.length ? "Edit specifications" : "Add specifications"}</button>
       </div>
       {rows.length > 0 && (
-        <dl className="mt-3 grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 xl:grid-cols-3">
+        <dl className="m-0 mt-3 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
           {rows.map(([k, v, Icon]) => (
             <div key={k} className="flex min-w-0 items-start gap-3 overflow-hidden rounded-xl bg-background px-3 py-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1 overflow-hidden">
-                <dt className="truncate text-xs text-muted-foreground">{k}</dt>
-                <dd className="break-words font-medium leading-snug" title={v}>{v}</dd>
+                <dt className="m-0 truncate text-xs text-muted-foreground">{k}</dt>
+                <dd className="m-0 break-words font-medium leading-snug" title={v}>{v}</dd>
               </div>
             </div>
           ))}

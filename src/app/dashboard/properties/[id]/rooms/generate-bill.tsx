@@ -11,28 +11,33 @@ type Kind = "ELECTRICITY" | "WATER";
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const lbl = "grid gap-1.5 text-sm";
 
-// Pick who the bill is for and which kind. The units, rate and tax are filled in on the invoice page this opens.
 export default function GenerateBill({ rooms }: { rooms: BillRoom[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  const [floorKey, setFloorKey] = useState("");
   const [roomId, setRoomId] = useState("");
   const [personId, setPersonId] = useState("");
   const [kind, setKind] = useState<Kind>("ELECTRICITY");
   const [error, setError] = useState("");
   const [going, setGoing] = useState(false);
 
-  const room = rooms.find((r) => r.id === roomId);
+  const floors = [...new Set(rooms.filter((r) => r.floor != null).map((r) => r.floor as number))].sort((a, b) => a - b);
+  const hasNoFloor = rooms.some((r) => r.floor == null);
+  const askFloor = floors.length > 0;
+  const activeFloor = askFloor ? floorKey : "none";
+  const roomsHere = activeFloor === "" ? [] : rooms.filter((r) => (activeFloor === "none" ? r.floor == null : String(r.floor) === activeFloor));
+  const room = roomsHere.find((r) => r.id === roomId);
   const person = room?.people.find((p) => p.id === personId) ?? room?.people[0];
 
   function close() {
-    setOpen(false); setRoomId(""); setPersonId(""); setKind("ELECTRICITY"); setError(""); setGoing(false);
+    setOpen(false); setFloorKey(""); setRoomId(""); setPersonId(""); setKind("ELECTRICITY"); setError(""); setGoing(false);
   }
 
   function generate() {
-    if (!person) return setError("Select a room first.");
+    if (!person) return setError(askFloor && !floorKey ? "Select the floor first." : "Select the room or flat.");
     setGoing(true);
     router.push(`/dashboard/bills/new?allocation=${encodeURIComponent(person.id)}&type=${kind}`);
   }
@@ -49,12 +54,24 @@ export default function GenerateBill({ rooms }: { rooms: BillRoom[] }) {
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          <label className={lbl}><span className="font-medium">Room / flat</span>
-            <select className="field" value={roomId} onChange={(e) => { setRoomId(e.target.value); setPersonId(""); setError(""); }}>
-              <option value="">Select room / flat</option>
-              {rooms.map((r) => <option key={r.id} value={r.id}>{r.floor != null ? `Floor ${r.floor} · ` : ""}{r.label}</option>)}
-            </select>
-          </label>
+          {askFloor && (
+            <label className={lbl}><span className="font-medium">Floor</span>
+              <select className="field" value={floorKey} onChange={(e) => { setFloorKey(e.target.value); setRoomId(""); setPersonId(""); setError(""); }}>
+                <option value="">Select floor</option>
+                {floors.map((f) => <option key={f} value={String(f)}>Floor {f}</option>)}
+                {hasNoFloor && <option value="none">Other rooms (no floor)</option>}
+              </select>
+            </label>
+          )}
+
+          {activeFloor !== "" && (
+            <label className={lbl}><span className="font-medium">{askFloor ? "Flat / room on this floor" : "Room / flat"}</span>
+              <select className="field" value={roomId} onChange={(e) => { setRoomId(e.target.value); setPersonId(""); setError(""); }}>
+                <option value="">Select flat / room</option>
+                {roomsHere.map((r) => <option key={r.id} value={r.id}>{r.label}{r.people.length ? ` · ${r.people.map((p) => p.name).join(", ")}` : ""}</option>)}
+              </select>
+            </label>
+          )}
 
           {room && (
             <>
