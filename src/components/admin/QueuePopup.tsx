@@ -130,7 +130,7 @@ export default function QueuePopup({ role }: { role: string }) {
                 <Link href="/dashboard/issues" onClick={() => setOpen(false)} className="text-primary underline">All issues</Link>
                 {role === "SUPER_ADMIN" && (
                   <>
-                    <Link href="/admin/approvals" onClick={() => setOpen(false)} className="text-primary underline">Property approvals</Link>
+                    {/* <Link href="/admin/approvals" onClick={() => setOpen(false)} className="text-primary underline">Property approvals</Link> */}
                     <Link href="/admin/kyc" onClick={() => setOpen(false)} className="text-primary underline">KYC reviews</Link>
                   </>
                 )}

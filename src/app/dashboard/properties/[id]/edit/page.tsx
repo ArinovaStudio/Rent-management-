@@ -84,19 +84,22 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
     listing: listingForClient(property, me.role),
   };
 
-  const note = "mb-6 rounded-2xl px-5 py-3 text-sm";
+  // const note = "mb-6 rounded-2xl px-5 py-3 text-sm"; // only used by the commented-out notes
 
   return (
     <AdminShell role={me.role} name={me.name ?? "Account"}>
+      {/* Approval flow off: rejected / more-info notes hidden.
       {property.status === "REJECTED" && property.reviewNote && (
         <p className={`${note} bg-destructive/10 text-destructive`}>Rejected: {property.reviewNote}</p>
       )}
       {property.status === "NEEDS_MORE_INFO" && property.reviewNote && (
         <p className={`${note} bg-destructive/10 text-destructive`}>More information needed: {property.reviewNote}</p>
       )}
+      */}
+      {/* Approval flow off: edits no longer go back for review.
       {isOwnerAdmin && (
         <p className={`${note} bg-background text-muted-foreground`}>After you save, this property goes back to the Super Admin for review.</p>
-      )}
+      )} */}
       <PropertyForm
         initial={initial}
         role={me.role}

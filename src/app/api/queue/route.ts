@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { IssueStatus, ReviewStatus } from "@prisma/client";
+import type { IssueStatus } from "@prisma/client"; // ReviewStatus only needed by the commented-out property review code below
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/current-user";
 import { getVerificationStatus } from "@/lib/owner-status";
@@ -7,7 +7,7 @@ import { issueScope } from "@/lib/issues";
 
 const RANK = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
 const OPEN: IssueStatus[] = ["OPEN", "IN_PROGRESS"];
-const OWNER_REVIEW: ReviewStatus[] = ["PENDING", "NEEDS_MORE_INFO", "REJECTED"];
+// const OWNER_REVIEW: ReviewStatus[] = ["PENDING", "NEEDS_MORE_INFO", "REJECTED"]; // used by the commented-out code in loadReview
 
 type Item = { id: string; kind: "PROPERTY" | "KYC"; title: string; subtitle: string; status: string; href: string };
 
@@ -52,43 +52,55 @@ async function loadIssues(me: Me) {
 
 async function loadReview(me: Me): Promise<{ total: number; items: Item[] }> {
   if (me.role === "SUPER_ADMIN") {
-    // One extra row each: skip the count queries while the pending queues are small (usual case).
-    const [props, kyc] = await Promise.all([
-      prisma.property.findMany({
-        where: { status: "PENDING" }, orderBy: { updatedAt: "asc" }, take: 7,
-        select: { id: true, name: true, city: true, owner: { select: { name: true } } },
-      }),
-      prisma.ownerProfile.findMany({
-        where: { verificationStatus: "KYC_PENDING" }, orderBy: { createdAt: "asc" }, take: 7,
-        select: { id: true, legalName: true, user: { select: { name: true } } },
-      }),
-    ]);
-    const [propCount, kycCount] = await Promise.all([
-      props.length < 7 ? props.length : prisma.property.count({ where: { status: "PENDING" } }),
-      kyc.length < 7 ? kyc.length : prisma.ownerProfile.count({ where: { verificationStatus: "KYC_PENDING" } }),
-    ]);
+    // Property approvals switched off: the Super Admin queue now only holds KYC reviews.
+    // const [props, kyc] = await Promise.all([
+    //   prisma.property.findMany({
+    //     where: { status: "PENDING" }, orderBy: { updatedAt: "asc" }, take: 7,
+    //     select: { id: true, name: true, city: true, owner: { select: { name: true } } },
+    //   }),
+    //   prisma.ownerProfile.findMany({
+    //     where: { verificationStatus: "KYC_PENDING" }, orderBy: { createdAt: "asc" }, take: 7,
+    //     select: { id: true, legalName: true, user: { select: { name: true } } },
+    //   }),
+    // ]);
+    // const [propCount, kycCount] = await Promise.all([
+    //   props.length < 7 ? props.length : prisma.property.count({ where: { status: "PENDING" } }),
+    //   kyc.length < 7 ? kyc.length : prisma.ownerProfile.count({ where: { verificationStatus: "KYC_PENDING" } }),
+    // ]);
+    // return {
+    //   total: propCount + kycCount,
+    //   items: [
+    //     ...props.slice(0, 6).map((p): Item => ({ id: p.id, kind: "PROPERTY", title: p.name, subtitle: `${p.city} · by ${p.owner.name}`, status: "PENDING", href: "/admin/approvals" })),
+    //     ...kyc.slice(0, 6).map((k): Item => ({ id: k.id, kind: "KYC", title: k.legalName ?? k.user.name, subtitle: "Owner KYC", status: "KYC_PENDING", href: "/admin/kyc" })),
+    //   ],
+    // };
+    const kyc = await prisma.ownerProfile.findMany({
+      where: { verificationStatus: "KYC_PENDING" }, orderBy: { createdAt: "asc" }, take: 7,
+      select: { id: true, legalName: true, user: { select: { name: true } } },
+    });
+    const kycCount = kyc.length < 7 ? kyc.length : await prisma.ownerProfile.count({ where: { verificationStatus: "KYC_PENDING" } });
     return {
-      total: propCount + kycCount,
-      items: [
-        ...props.slice(0, 6).map((p): Item => ({ id: p.id, kind: "PROPERTY", title: p.name, subtitle: `${p.city} · by ${p.owner.name}`, status: "PENDING", href: "/admin/approvals" })),
-        ...kyc.slice(0, 6).map((k): Item => ({ id: k.id, kind: "KYC", title: k.legalName ?? k.user.name, subtitle: "Owner KYC", status: "KYC_PENDING", href: "/admin/kyc" })),
-      ],
+      total: kycCount,
+      items: kyc.slice(0, 6).map((k): Item => ({ id: k.id, kind: "KYC", title: k.legalName ?? k.user.name, subtitle: "Owner KYC", status: "KYC_PENDING", href: "/admin/kyc" })),
     };
   }
 
   if (me.role === "PROPERTY_ADMIN") {
-    const [props, kycStatus] = await Promise.all([
-      prisma.property.findMany({
-        where: { ownerId: me.id, status: { in: OWNER_REVIEW } }, orderBy: { updatedAt: "desc" }, take: 8,
-        select: { id: true, name: true, status: true, reviewNote: true },
-      }),
-      getVerificationStatus(me.id),
-    ]);
-    const items: Item[] = props.map((p) => ({
-      id: p.id, kind: "PROPERTY", title: p.name,
-      subtitle: p.reviewNote ?? (p.status === "PENDING" ? "Waiting for Super Admin review" : ""),
-      status: p.status, href: `/dashboard/properties/${p.id}/edit`,
-    }));
+    // Property approvals switched off: owners only see their KYC item here.
+    // const [props, kycStatus] = await Promise.all([
+    //   prisma.property.findMany({
+    //     where: { ownerId: me.id, status: { in: OWNER_REVIEW } }, orderBy: { updatedAt: "desc" }, take: 8,
+    //     select: { id: true, name: true, status: true, reviewNote: true },
+    //   }),
+    //   getVerificationStatus(me.id),
+    // ]);
+    // const items: Item[] = props.map((p) => ({
+    //   id: p.id, kind: "PROPERTY", title: p.name,
+    //   subtitle: p.reviewNote ?? (p.status === "PENDING" ? "Waiting for Super Admin review" : ""),
+    //   status: p.status, href: `/dashboard/properties/${p.id}/edit`,
+    // }));
+    const kycStatus = await getVerificationStatus(me.id);
+    const items: Item[] = [];
     if (kycStatus && kycStatus !== "VERIFIED") {
       items.unshift({ id: "kyc", kind: "KYC", title: "Your account verification", subtitle: "", status: kycStatus, href: "/dashboard" });
     }

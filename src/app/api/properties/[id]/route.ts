@@ -178,14 +178,17 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   else if (parsed.removeVideo) videoPath = null;
 
   // Super Admin edits stay approved. A Property Admin's edit goes back to review.
-  const review =
-    me.role === "SUPER_ADMIN"
-      ? { status: "APPROVED" as const, reviewNote: null, reviewedAt: new Date() }
-      : { status: "PENDING" as const, reviewNote: null, reviewedAt: null };
+  // const review =
+  //   me.role === "SUPER_ADMIN"
+  //     ? { status: "APPROVED" as const, reviewNote: null, reviewedAt: new Date() }
+  //     : { status: "PENDING" as const, reviewNote: null, reviewedAt: null };
+  // Approval flow is switched off: an edit never sends the property back to review.
+  const review = { status: "APPROVED" as const, reviewNote: null, reviewedAt: new Date() };
 
   // An owner's edit after a rejection or an information request is a resubmission: record it.
-  const resubmit =
-    me.role !== "SUPER_ADMIN" && (property.status === "NEEDS_MORE_INFO" || property.status === "REJECTED");
+  // const resubmit =
+  //   me.role !== "SUPER_ADMIN" && (property.status === "NEEDS_MORE_INFO" || property.status === "REJECTED");
+  const resubmit = false; // no resubmission without the approval flow
 
   try {
     await prisma.$transaction([

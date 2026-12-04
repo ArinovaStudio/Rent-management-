@@ -76,12 +76,29 @@ export default function AddTeamMemberModal({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     e.stopPropagation();
+    // if (picked) {
+    //   onCreated({ id: picked.id, name: picked.name, email: picked.email, kind });
+    //   onClose();
+    //   return;
+    // }
+    const form = e.currentTarget;
     if (picked) {
-      onCreated({ id: picked.id, name: picked.name, email: picked.email, kind });
+      // Picked manager: save any edits to their details first, then assign them.
+      setBusy(true);
+      setError("");
+      setFieldErrors({});
+      const res = await authFetch(`/api/team-members/${picked.id}`, { method: "PATCH", body: new FormData(form) });
+      const body = await res.json().catch(() => ({}));
+      setBusy(false);
+      if (!res.ok) {
+        setError(apiError(res, body));
+        setFieldErrors(body.fieldErrors ?? {});
+        return;
+      }
+      onCreated({ id: picked.id, name: body.name ?? picked.name, email: picked.email, kind });
       onClose();
       return;
     }
-    const form = e.currentTarget;
     setBusy(true);
     setError("");
     setFieldErrors({});
@@ -113,7 +130,7 @@ export default function AddTeamMemberModal({
         <div className="flex items-start justify-between gap-4 border-b border-cream p-5">
           <div>
             <h3 className="text-xl font-medium">Add {label.toLowerCase()}</h3>
-            <p className="text-sm text-muted-foreground">Photo and age are optional. They can sign in with the temporary password.</p>
+            <p className="text-sm text-muted-foreground">{picked ? "You can edit this manager's details. Email and ID number can't be changed here." : "Photo and age are optional. They can sign in with the temporary password."}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close"><X className="h-5 w-5" /></button>
         </div>
@@ -130,23 +147,24 @@ export default function AddTeamMemberModal({
         )}
 
         <form ref={formRef} key={formKey} onSubmit={onSubmit} className="min-h-0 flex-1 overflow-y-auto p-5">
-          <fieldset disabled={!!picked} className="min-w-0 border-0 p-0"><div className="flex flex-col gap-5 lg:flex-row">
+          {/* old: <fieldset disabled={!!picked} ...> made every box read-only after picking a manager */}
+          <fieldset className="min-w-0 border-0 p-0"><div className="flex flex-col gap-5 lg:flex-row">
             <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2">
               <F label="Full legal name" req><input className="field" name="name" defaultValue={picked?.name ?? ""} placeholder="e.g. Rahul Sharma" required />{fe("name")}</F>
               <F label="Age"><input className="field" name="age" defaultValue={picked?.age ?? ""} type="number" inputMode="numeric" min={18} max={100} placeholder="e.g. 35" />{fe("age")}</F>
-              <F label="Email" req><input className="field" name="email" defaultValue={picked?.email ?? ""} type="email" placeholder="e.g. rahul@example.com" required />{fe("email")}</F>
+              <F label="Email" req><input className={`field ${picked ? "opacity-60" : ""}`} name="email" defaultValue={picked?.email ?? ""} type="email" placeholder="e.g. rahul@example.com" required disabled={!!picked} />{fe("email")}</F>
               <F label="Mobile number" req><input className="field" name="phone" defaultValue={picked?.phone ?? ""} type="tel" placeholder="e.g. 98765 43210" required />{fe("phone")}</F>
               <ExperienceFields fe={fe} appointedAt={picked?.appointedAt} pastMonths={picked?.pastMonths} />
               {!picked && <F label="Temporary password" req wide><PasswordInput className="field" name="password" minLength={8} placeholder="At least 8 characters" required />{fe("password")}</F>}
 
               <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:col-span-2">Identity &amp; address <span className="font-normal normal-case">· only the last 4 characters of the ID number are stored</span></p>
               <F label="ID type" req>
-                <select className="field" name="idType" value={idType} onChange={(e) => setIdType(e.target.value as IdTypeValue)} required>
+                <select className={`field ${picked ? "opacity-60" : ""}`} name="idType" value={idType} onChange={(e) => setIdType(e.target.value as IdTypeValue)} required disabled={!!picked}>
                   {ID_TYPES.map((t) => <option key={t} value={t}>{ID_TYPE_LABEL[t]}</option>)}
                 </select>
                 {fe("idType")}
               </F>
-              <F label="ID number" req><input className="field" name="idNumber" defaultValue={picked?.idNumberMasked ?? ""} placeholder={ID_PLACEHOLDER[idType]} autoComplete="off" required />{fe("idNumber")}</F>
+              <F label="ID number" req><input className={`field ${picked ? "opacity-60" : ""}`} name="idNumber" defaultValue={picked?.idNumberMasked ?? ""} placeholder={ID_PLACEHOLDER[idType]} autoComplete="off" required disabled={!!picked} />{fe("idNumber")}</F>
               {!picked && <><FileDrop onClear={() => {}} name="document" accept={ACCEPT} req title="Upload ID photo or PDF" hint="JPG, PNG, WebP or PDF, up to 10 MB" />
               {fe("document")}</>}
               <F label="Street address" req wide><input className="field" name="addressLine1" defaultValue={picked?.addressLine1 ?? ""} placeholder="e.g. 12, Gandhi Nagar" required />{fe("addressLine1")}</F>
@@ -171,7 +189,7 @@ export default function AddTeamMemberModal({
         <div className="flex justify-end gap-3 border-t border-cream p-4">
           <button type="button" onClick={onClose} className="rounded-full bg-cream px-6 py-3 hover:bg-cream/70">Cancel</button>
           <button type="button" disabled={busy} onClick={() => formRef.current?.requestSubmit()} className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-primary-foreground hover:bg-ink disabled:opacity-60">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />}{picked ? `Assign ${label.toLowerCase()}` : busy ? "Creating…" : `Create ${label.toLowerCase()}`}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}{picked ? (busy ? "Saving…" : `Save & assign ${label.toLowerCase()}`) : busy ? "Creating…" : `Create ${label.toLowerCase()}`}
           </button>
         </div>
       </div>

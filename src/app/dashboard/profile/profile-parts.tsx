@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Building2, Check, MessageSquare, X } from "lucide-react";
 import { Panel } from "@/components/admin/AdminShell";
 import { Chip } from "@/app/admin/ui";
@@ -102,7 +103,7 @@ export function PropertiesCard({ rows, total, viewAll, subtitle }: { rows: PropR
               <Link href={p.href} className="flex items-center gap-3 py-3 hover:opacity-80">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream text-primary"><Building2 className="h-4 w-4" /></span>
                 <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span><span className="block truncate text-xs text-muted-foreground">{p.sub}</span>{p.sub2 && <span className="block truncate text-xs text-muted-foreground">{p.sub2}</span>}</span>
-                <span className="flex shrink-0 flex-wrap justify-end gap-2"><Chip tone={p.good ? "good" : "neutral"}>{p.status}</Chip>{p.inactive && <Chip>Inactive</Chip>}</span>
+                <span className="flex shrink-0 flex-wrap justify-end gap-2">{/* <Chip tone={p.good ? "good" : "neutral"}>{p.status}</Chip> */}{p.status && <Chip tone={p.good ? "good" : "neutral"}>{p.status}</Chip>}{p.inactive && <Chip>Inactive</Chip>}</span>
               </Link>
             </li>
           ))}
@@ -123,7 +124,10 @@ function TeamList({ title, rows }: { title: string; rows: TeamRow[] }) {
       <ul className="space-y-3">
         {rows.map((m) => (
           <li key={m.id} className="flex items-center gap-3 text-sm">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream text-xs font-medium text-primary">{initialsOf(m.name)}</span>
+            {/* <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream text-xs font-medium text-primary">{initialsOf(m.name)}</span> */}
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cream text-xs font-medium text-primary">
+              {m.photoPath ? <Image src={`/api/uploads/${m.photoPath}`} alt={m.name} fill sizes="36px" className="object-cover" /> : initialsOf(m.name)}
+            </span>
             <span className="min-w-0 flex-1"><span className="block truncate font-medium">{m.name}</span><span className="block truncate text-xs text-muted-foreground">{m.email}</span></span>
             <span className="shrink-0 text-xs text-muted-foreground">{m.count} {m.count === 1 ? "property" : "properties"}</span>
           </li>

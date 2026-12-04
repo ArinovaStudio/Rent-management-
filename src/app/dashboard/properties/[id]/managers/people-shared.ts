@@ -10,7 +10,9 @@ type U = { id: string; name: string; email: string; createdById: string | null; 
 
 // Super Admin edits anyone; a Property Admin only the people they created. Documents are listed only for people the viewer may open.
 export function makePerson(me: { id: string; role: string }, kind: PersonKind, u: U): Person {
-  const editable = me.role === "SUPER_ADMIN" || (me.role === "PROPERTY_ADMIN" && kind !== "owner" && u.createdById === me.id);
+  // const editable = me.role === "SUPER_ADMIN" || (me.role === "PROPERTY_ADMIN" && kind !== "owner" && u.createdById === me.id);
+  // Property Admin: any manager on their property (these pages only load for the owner), co-owners only if they created them.
+  const editable = me.role === "SUPER_ADMIN" || (me.role === "PROPERTY_ADMIN" && (kind === "manager" || (kind === "coOwner" && u.createdById === me.id)));
   const canOpenDocs = editable || u.id === me.id || me.role === "SUPER_ADMIN";
   return {
     id: u.id, kind, name: u.name, email: u.email, editable,

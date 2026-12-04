@@ -20,7 +20,9 @@ export default async function Dashboard() {
     getDashboardData(me),
   ]);
   const isManager = me.role === "PROPERTY_MANAGER";
-  const canAdd = !isManager && canManageProperties(me.role, profile?.verificationStatus ?? null);
+  // const canAdd = !isManager && canManageProperties(me.role, profile?.verificationStatus ?? null);
+  // Unverified Property Admins also get the Add property button; the page shows them the KYC banner.
+  const canAdd = !isManager;
   const base = propertiesBase(me.role);
 
   return (

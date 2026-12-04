@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/current-user";
 import { canEditProperty } from "@/lib/permissions";
 import { applyPersonUpdate } from "@/lib/person-update";
+import { adminCanEditManager } from "@/lib/manager-access";
 
 // Read / edit a co-owner or manager from the property form.
 // Allowed for: Super Admin, the person who created the account (covers people not linked to a property yet),
@@ -24,7 +25,11 @@ async function guard(req: Request, params: Promise<{ userId: string }>) {
   }
 
   // Edit: Super Admin, or the Property Admin who created the account. View: those, plus anyone who can edit a property it is linked to.
-  const editable = me.role === "SUPER_ADMIN" || target.createdById === me.id;
+  // const editable = me.role === "SUPER_ADMIN" || target.createdById === me.id;
+  // Property Admin may also edit any manager assigned to a property they own.
+  const editable =
+    me.role === "SUPER_ADMIN" || target.createdById === me.id ||
+    (me.role === "PROPERTY_ADMIN" && target.role === "PROPERTY_MANAGER" && (await adminCanEditManager(me.id, target)));
   let allowed = editable;
   const propertyId = new URL(req.url).searchParams.get("propertyId");
   if (!allowed && propertyId) {

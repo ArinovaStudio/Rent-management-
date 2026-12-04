@@ -107,7 +107,8 @@ export default async function KycReview({ params }: { params: Promise<{ id: stri
         </Card>
 
         <Card title="Decision">
-          <p className="text-muted-foreground">This only affects the owner&apos;s account. Properties are approved separately.</p>
+          {/* <p className="text-muted-foreground">This only affects the owner&apos;s account. Properties are approved separately.</p> */}
+          <p className="text-muted-foreground">Once verified, the owner&apos;s properties go live without a separate approval.</p>
           <ReviewPanel
             url={`/api/admin/kyc/${p.id}/review`}
             options={[

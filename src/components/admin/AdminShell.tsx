@@ -1,11 +1,31 @@
 "use client";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertCircle, Building2, ClipboardCheck, Contact, Inbox, LayoutDashboard, LogOut, Mail, Megaphone, PanelLeft, ShieldCheck, UserCircle } from "lucide-react";
+import { AlertCircle, Building2, Contact, Inbox, LayoutDashboard, LogOut, Mail, Megaphone, PanelLeft, ShieldCheck, UserCircle } from "lucide-react";
 import { propertiesBase } from "@/lib/routes";
 import QueuePopup from "./QueuePopup";
 import Toaster from "./Toaster";
+
+// Sidebar avatar: the person's profile photo, or their initials when they have none.
+// Loaded once, and again when the profile page dispatches "profile-photo-changed".
+let cachedPhoto: string | null | undefined;
+function SidebarAvatar({ name }: { name: string }) {
+  const [photo, setPhoto] = useState<string | null | undefined>(cachedPhoto);
+  useEffect(() => {
+    let alive = true;
+    const load = () => fetch("/api/profile").then((r) => (r.ok ? r.json() : null)).then((d) => { if (!alive || !d) return; cachedPhoto = d.photoPath ?? null; setPhoto(cachedPhoto); }).catch(() => {});
+    if (cachedPhoto === undefined) load();
+    window.addEventListener("profile-photo-changed", load);
+    return () => { alive = false; window.removeEventListener("profile-photo-changed", load); };
+  }, []);
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "?";
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-medium text-primary-foreground">
+      {photo ? <img src={`/api/uploads/${photo}`} alt="" className="h-full w-full object-cover" /> : initials}
+    </span>
+  );
+}
 
 // TODO: point this at your real sign-out route.
 const SIGN_OUT_URL = "/api/auth/logout";
@@ -17,10 +37,12 @@ type Item = { title: string; url: string; icon: typeof Inbox; superOnly?: boolea
 const NAV: Item[] = [
   { title: "Dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
   { title: "Properties", url: "/dashboard/properties", icon: Building2 },
-  { title: "My requests", url: "/dashboard/requests", icon: Inbox, hideFor: ["SUPER_ADMIN", "PROPERTY_MANAGER"] },
+  // My requests switched off (KYC status is on the Profile page). Uncomment to bring it back.
+  // { title: "My requests", url: "/dashboard/requests", icon: Inbox, hideFor: ["SUPER_ADMIN", "PROPERTY_MANAGER"] },
   { title: "Issues", url: "/dashboard/issues", icon: AlertCircle },
   { title: "Profile", url: "/dashboard/profile", icon: UserCircle, hideFor: ["SUPER_ADMIN"] },
-  { title: "Property approvals", url: "/admin/approvals", icon: ClipboardCheck, superOnly: true },
+  // Property approvals switched off. To bring it back: add ClipboardCheck to the lucide-react import and uncomment.
+  // { title: "Property approvals", url: "/admin/approvals", icon: ClipboardCheck, superOnly: true },
   { title: "KYC reviews", url: "/admin/kyc", icon: ShieldCheck, superOnly: true },
   // { title: "Enquiries", url: "#", icon: Inbox, soon: true },
   // { title: "Contacts", url: "#", icon: Contact, soon: true },
@@ -84,9 +106,16 @@ export function AdminShell({ role, name, children }: { role: string; name?: stri
 
         <div className="p-3">
           {name && (
-            <div className={`mb-2 rounded-2xl bg-cream p-3 ${label}`}>
-              <p className="truncate font-medium">{name}</p>
-              <p className="text-sm text-muted-foreground">{role.replace(/_/g, " ").toLowerCase()}</p>
+            // <div className={`mb-2 rounded-2xl bg-cream p-3 ${label}`}>
+            //   <p className="truncate font-medium">{name}</p>
+            //   <p className="text-sm text-muted-foreground">{role.replace(/_/g, " ").toLowerCase()}</p>
+            // </div>
+            <div className={`mb-2 flex items-center gap-3 rounded-2xl bg-cream p-3 ${label}`}>
+              <SidebarAvatar name={name} />
+              <div className="min-w-0">
+                <p className="truncate font-medium">{name}</p>
+                <p className="text-sm text-muted-foreground">{role.replace(/_/g, " ").toLowerCase()}</p>
+              </div>
             </div>
           )}
           <form action={SIGN_OUT_URL} method="post">

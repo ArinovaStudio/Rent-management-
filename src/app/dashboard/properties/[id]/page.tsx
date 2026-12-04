@@ -174,11 +174,14 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         <div className="space-y-6">
           <Panel>
             <div className="mb-4 flex flex-wrap gap-2">
-              <Chip tone={toneFor(p.status)}>{STATUS_LABEL[p.status]}</Chip>
+              {/* <Chip tone={toneFor(p.status)}>{STATUS_LABEL[p.status]}</Chip> */}
+              {/* Approval flow off: hide the Approved/Live chip. Old leftover states (pending, rejected) still show. */}
+              {p.status !== "APPROVED" && <Chip tone={toneFor(p.status)}>{STATUS_LABEL[p.status]}</Chip>}
               {!p.isActive && <Chip tone="bad">Inactive</Chip>}
             </div>
             {!p.isActive && p.inactiveNote && <p className="mb-4 rounded-2xl bg-destructive/10 px-4 py-2 text-sm text-destructive">{p.inactiveNote}</p>}
-            {p.reviewNote && <p className="mb-4 rounded-2xl bg-cream px-4 py-2 text-sm">Review note: {p.reviewNote}</p>}
+            {/* Approval flow off: no review note.
+            {p.reviewNote && <p className="mb-4 rounded-2xl bg-cream px-4 py-2 text-sm">Review note: {p.reviewNote}</p>} */}
             <div className="mb-1 flex justify-between gap-2 text-sm"><span>{occText}</span><span className="text-muted-foreground">{full ? "Full" : ""}</span></div>
             <div className="mb-5 h-2 overflow-hidden rounded-full bg-cream"><div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} /></div>
             <dl className="grid grid-cols-2 gap-x-2 gap-y-3">

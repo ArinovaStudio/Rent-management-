@@ -8,6 +8,14 @@ import { notify } from "@/lib/mailer";
 
 const collapse = (v: string) => v.trim().replace(/\s+/g, " ");
 
+// The signed-in person's own photo path (used by the sidebar avatar). null = no photo, show initials.
+export async function GET() {
+  const me = await getCurrentUser();
+  if (!me) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  const p = await prisma.ownerProfile.findUnique({ where: { userId: me.id }, select: { photoPath: true } });
+  return NextResponse.json({ photoPath: p?.photoPath ?? null });
+}
+
 // Edits the signed-in person's own details. Multipart body; only the keys that are sent are changed:
 // name, email, phone, addressLine1, addressLine2, city, state, postalCode, photo.
 //  - A new email or mobile number is saved as NOT verified. The person verifies it again with a code.
@@ -89,6 +97,10 @@ export async function PATCH(req: Request) {
     else if (err) e.photo = err;
   }
 
+  // ---- remove photo (only when no new photo is sent with it)
+  const removePhoto = fd.get("removePhoto") === "1" && !newPhoto && !!profile?.photoPath;
+  if (removePhoto) profData.photoPath = null;
+
   if (Object.keys(e).length) return NextResponse.json({ error: "Check the highlighted fields.", fieldErrors: e }, { status: 400 });
 
   const photoPath = newPhoto ? await saveFile(newPhoto, "images/people", "image") : null;
@@ -105,7 +117,7 @@ export async function PATCH(req: Request) {
     if ((err as { code?: string }).code === "P2002") return NextResponse.json({ error: "Check the highlighted fields.", fieldErrors: { email: "That email is already used by another account." } }, { status: 400 });
     throw err;
   }
-  if (photoPath && profile?.photoPath) await removeFile(profile.photoPath);
+  if ((photoPath || removePhoto) && profile?.photoPath) await removeFile(profile.photoPath);
 
   // Best-effort emails: the new address learns it must be verified, the old one gets a security notice
   if (userData.email) {

@@ -24,11 +24,12 @@ export function useProfileSave(initial: ProfileValues) {
   const phoneChanged = !!v.phone.trim() && last10(v.phone) !== last10(initial.phone);
 
   // Sends only the listed fields. Returns true when saved.
-  async function save(keys: ProfileKey[], photo?: File | null) {
+  async function save(keys: ProfileKey[], photo?: File | null, removePhoto = false) {
     setBusy(true); setErrors({}); setFormError("");
     const fd = new FormData();
     keys.forEach((k) => fd.append(k, v[k]));
     if (photo) fd.append("photo", photo);
+    else if (removePhoto) fd.append("removePhoto", "1");
     const res = await authFetch("/api/profile", { method: "PATCH", body: fd });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
@@ -39,6 +40,8 @@ export function useProfileSave(initial: ProfileValues) {
     }
     const again = [data.reverify?.email && "email", data.reverify?.phone && "mobile number"].filter(Boolean).join(" and ");
     toast(again ? `Saved. Please verify your new ${again} again.` : "Profile updated.");
+    // Tell the sidebar avatar to reload the photo.
+    if (photo || removePhoto) window.dispatchEvent(new Event("profile-photo-changed"));
     refresh();
     return true;
   }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Camera, KeyRound, MoreHorizontal, Pencil, ShieldCheck } from "lucide-react";
+import { Camera, KeyRound, MoreHorizontal, Pencil, ShieldCheck, Trash2 } from "lucide-react";
 import Dialog from "./profile-dialog";
 import { initialsOf } from "./initials";
 import { PasswordPanel } from "./profile-forms";
@@ -24,12 +24,16 @@ function EditDialog({ values, photoPath, hasProfile, memberSince, onClose }: { v
   const f = useProfileSave(values);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   const keys = hasProfile ? (Object.keys(values) as (keyof ProfileValues)[]) : (["name", "email"] as (keyof ProfileValues)[]);
-  async function save() { if (await f.save(keys, photo)) onClose(); }
+  // async function save() { if (await f.save(keys, photo)) onClose(); }
+  async function save() { if (await f.save(keys, photo, removePhoto)) onClose(); }
+  const hasPhoto = !!preview || (!!photoPath && !removePhoto);
+  function clearPhoto() { setPhoto(null); setPreview(null); setRemovePhoto(true); if (pick.current) pick.current.value = ""; }
   const text = (k: keyof ProfileValues, extra?: { inputMode?: "numeric" | "tel"; placeholder?: string }) => <input className="field" {...f.bind(k)} {...extra} />;
 
   return (
@@ -41,10 +45,15 @@ function EditDialog({ values, photoPath, hasProfile, memberSince, onClose }: { v
     >
       {hasProfile && (
         <div className="flex items-center gap-4">
-          <Avatar name={values.name} photoPath={photoPath} preview={preview} size={72} />
+          <Avatar name={values.name} photoPath={removePhoto ? null : photoPath} preview={preview} size={72} />
           <div>
-            <button type="button" className={`${ghost} inline-flex items-center gap-2`} onClick={() => pick.current?.click()}><Camera className="h-4 w-4" />Change photo</button>
-            <input ref={pick} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const file = e.target.files?.[0] ?? null; setPhoto(file); setPreview(file ? URL.createObjectURL(file) : null); }} />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={`${ghost} inline-flex items-center gap-2`} onClick={() => pick.current?.click()}><Camera className="h-4 w-4" />Change photo</button>
+              {hasPhoto && <button type="button" className={`${ghost} inline-flex items-center gap-2 text-destructive`} onClick={clearPhoto}><Trash2 className="h-4 w-4" />Remove photo</button>}
+            </div>
+            {/* old input kept below (commented): onChange did not reset removePhoto
+            <input ref={pick} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const file = e.target.files?.[0] ?? null; setPhoto(file); setPreview(file ? URL.createObjectURL(file) : null); }} /> */}
+            <input ref={pick} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const file = e.target.files?.[0] ?? null; setPhoto(file); setPreview(file ? URL.createObjectURL(file) : null); if (file) setRemovePhoto(false); }} />
             {f.errors.photo && <p role="alert" className="mt-1 text-xs text-destructive">{f.errors.photo}</p>}
           </div>
         </div>

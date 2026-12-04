@@ -102,8 +102,10 @@ export default async function ProfilePage() {
 
   const base = propertiesBase(me.role);
   const residents = properties.reduce((n, p) => n + p.rooms.reduce((m, r) => m + r._count.allocations, 0), 0);
-  const live = properties.filter((p) => p.status === "APPROVED").length;
-  const waiting = properties.filter((p) => p.status === "PENDING" || p.status === "NEEDS_MORE_INFO").length;
+  // const live = properties.filter((p) => p.status === "APPROVED").length;
+  // const waiting = properties.filter((p) => p.status === "PENDING" || p.status === "NEEDS_MORE_INFO").length;
+  // Approval flow off: no "in review" count any more.
+  const activeCount = properties.filter((p) => p.isActive).length;
 
   const propRows: PropRow[] = properties.slice(0, 5).map((p) => {
     const coOwner = p.ownerId !== me.id && p.coOwners.some((c) => c.user.id === me.id);
@@ -119,7 +121,8 @@ export default async function ProfilePage() {
         name: p.name,
         sub: `${TYPE_LABEL[p.type]} · ${p.city} · owner ${p.owner.name}`,
         sub2: `${units} ${units === 1 ? "unit" : "units"} · ${people} ${people === 1 ? "resident" : "residents"} · ${open} open ${open === 1 ? "ticket" : "tickets"}${since ? ` · since ${since}` : ""}`,
-        status: PROPERTY_STATUS[p.status],
+        // status: PROPERTY_STATUS[p.status],
+        status: p.status === "APPROVED" ? "" : PROPERTY_STATUS[p.status], // no Live chip now
         good: p.status === "APPROVED",
         inactive: !p.isActive,
       };
@@ -129,7 +132,8 @@ export default async function ProfilePage() {
       href: `${base}/${p.id}/${coOwner ? "co-owner-documents" : "rooms"}`,
       name: p.name,
       sub: `${typeText} · ${p.city} · ${units} ${units === 1 ? "unit" : "units"} · ${people} ${people === 1 ? "resident" : "residents"}`,
-      status: PROPERTY_STATUS[p.status],
+      // status: PROPERTY_STATUS[p.status],
+      status: p.status === "APPROVED" ? "" : PROPERTY_STATUS[p.status], // no Live chip now
       good: p.status === "APPROVED",
     };
   });
@@ -201,7 +205,9 @@ export default async function ProfilePage() {
   const add = (key: string, d: Date, verb: string, subject: string) =>
     events.push({ key, at: d.getTime(), on: when(d), note: null, needsAction: false, verb, subject });
 
-  for (const i of (requests?.items ?? []).filter((x) => x.reviewedAtMs !== null && x.group !== "REVIEW")) {
+  // for (const i of (requests?.items ?? []).filter((x) => x.reviewedAtMs !== null && x.group !== "REVIEW")) {
+  // Property approvals are off, so only the account (KYC) decision shows in activity.
+  for (const i of (requests?.items ?? []).filter((x) => x.kind === "ACCOUNT" && x.reviewedAtMs !== null && x.group !== "REVIEW")) {
     events.push({
       key: `${i.kind}-${i.id}`, at: i.reviewedAtMs ?? 0, on: i.reviewedOn, note: i.reviewerNote, needsAction: i.group === "ACTION",
       verb: i.group === "ACTION" ? "Reviewer asked for more information on" : "Reviewer approved",
@@ -220,6 +226,7 @@ export default async function ProfilePage() {
       if (!name) continue;
       if (e.action === "CO_OWNER_ADDED") add(`log-${e.id}`, e.createdAt, `You added ${e.note ?? "a co-owner"} as co-owner of`, name);
       else if (e.action === "ROOM_ALLOCATED") add(`log-${e.id}`, e.createdAt, "You allocated", `${e.note ?? "a resident"} · ${name}`);
+      else if (e.action === "RESUBMIT" && e.subjectType === "PROPERTY") continue; // old property resubmissions: hidden
       else if (e.action === "RESUBMIT") add(`log-${e.id}`, e.createdAt, "You sent the information the reviewer asked for on", name);
       else add(`log-${e.id}`, e.createdAt, "You edited the property", name);
     }
@@ -313,7 +320,7 @@ export default async function ProfilePage() {
             </>
           ) : (
             <>
-              <StatCard label="Properties" value={properties.length} sub={`${live} live · ${waiting} in review`} icon={Building2} />
+              <StatCard label="Properties" value={properties.length} sub={`${activeCount} active`} icon={Building2} />
               <StatCard label="Active residents" value={residents} sub="Across your properties" icon={Users} />
               <StatCard label="Rent collected" value={inr(Number(rent._sum.amount ?? 0))} sub="This month, from the ledger" icon={IndianRupee} />
               <StatCard label="Open issues" value={openIssues} sub="Tickets with you" icon={AlertCircle} />

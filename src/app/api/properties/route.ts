@@ -83,7 +83,10 @@ export async function POST(req: Request) {
 
   // Super Admin's own listings go live immediately; Property Admin's always wait for review,
   // even when the owner is VERIFIED (account KYC is not proof of this property's ownership).
-  const status = me.role === "SUPER_ADMIN" ? "APPROVED" : "PENDING";
+  // const status = me.role === "SUPER_ADMIN" ? "APPROVED" : "PENDING";
+  // Property approval flow is switched off. A KYC-verified owner's property goes live right away
+  // (the verified check above already blocks everyone else).
+  const status = "APPROVED" as const;
 
   // An owner's first property needs ownership/authorization proof, stored apart from their KYC.
   let proof: Awaited<ReturnType<typeof saveSensitiveFile>> | null = null;
