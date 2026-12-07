@@ -117,7 +117,7 @@ export default function BuildingAllocationForm({ propertyId, floors }: { propert
                 {links.map((l) => (
                   <li key={l.url} className="flex items-center justify-between gap-3 rounded-2xl bg-background px-4 py-3 text-sm">
                     <span className="min-w-0"><span className="block truncate font-medium">{l.name}</span><span className="block text-xs text-muted-foreground">{l.flat}</span></span>
-                    <button type="button" onClick={() => { navigator.clipboard.writeText(l.url); setCopied(l.url); }} className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs text-primary-foreground hover:bg-ink"><Copy className="h-3.5 w-3.5" />{copied === l.url ? "Copied" : "Copy link"}</button>
+                    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(l.url); setCopied(l.url); setTimeout(() => setCopied(""), 1800); } catch { /* clipboard blocked: button stays on Copy link */ } }} className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs text-primary-foreground hover:bg-ink"><Copy className="h-3.5 w-3.5" />{copied === l.url ? "Copied" : "Copy link"}</button>
                   </li>
                 ))}
               </ul>

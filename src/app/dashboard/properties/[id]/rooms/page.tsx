@@ -10,7 +10,7 @@ import AllocationForm, { type FloorSlot } from "./allocation-form";
 import BuildingAllocationForm, { type BuildingFloor } from "./building-allocation-form";
 import SharedPersons from "./shared-persons";
 import { splitMain } from "@/lib/main-tenant";
-import BuildingResidentsTable, { type BuildingResidentRow } from "./building-residents-table";
+import BuildingResidentsTable, { type BuildingUnitRow } from "./building-residents-table";
 import AllocationActions from "./allocation-actions";
 import RoomOccupants, { type OccupantFloor } from "./room-occupants";
 import AvailabilityManager from "./availability-manager";
@@ -27,7 +27,6 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
   if (!me) redirect("/login");
 
   const { id } = await params;
-  // Lean select: only fields this page renders. Bills are not shown here (ledger owns those).
   const property = await prisma.property.findUnique({
     where: { id },
     select: {
@@ -44,6 +43,7 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
               id: true, fullName: true, phone: true, email: true, moveInDate: true, monthlyRent: true,
               floorNumber: true, roomCategory: true, accessToken: true, isHousemate: true, createdAt: true,
               _count: { select: { documents: true } },
+              documents: { select: { id: true } },
             },
           },
         },
@@ -53,12 +53,13 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
   if (!property || !(await canOperateProperty(me, property))) notFound();
 
   const isPg = property.type === "PG";
-  // PG and flats rented room by room are handled by room category. A flat rented as a whole has no room-wise view.
   const isBuilding = property.type === "BUILDING";
 
-  // Tenant history is not loaded with the page. Only the number is counted here (for the button);
-  // the popup fetches one floor and one page at a time from /api/properties/[id]/history.
-  const historyCount = isBuilding ? await prisma.allocation.count({ where: { status: "CHECKED_OUT", room: { propertyId: property.id } } }) : 0;
+  const historyCounts: Record<number, number> = {};
+  if (isBuilding) {
+    const grouped = await prisma.allocation.groupBy({ by: ["floorNumber"], where: { status: "CHECKED_OUT", room: { propertyId: property.id } }, _count: { _all: true } });
+    for (const g of grouped) { const f = g.floorNumber ?? 0; historyCounts[f] = (historyCounts[f] ?? 0) + g._count._all; }
+  }
   const byCategory = (isPg || property.sharing) && !isBuilding;
   // Inactive rooms / flats (e.g. under construction) don't count as capacity and can't be allocated
   const liveRooms = property.rooms.filter((r) => r.isActive);
@@ -105,22 +106,17 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
   const flatCount = liveRooms.length;
   const vacantFlats = liveRooms.filter((r) => flatOpen(r, r.allocations.length)).length;
 
-  // ---- Building residents: grouped floor -> flat. A shareable flat shows its main tenant; friends sit behind a button. ----
-  const buildingResidentGroups = floorNos.map((fl) => ({
-    floor: fl,
-    flats: property.rooms.filter((r) => (r.floor ?? 0) === fl && r.allocations.length > 0).slice().sort(byFlat).map((room) => {
-      const { main, shared } = splitMain(room.allocations);
-      return { room, main: main!, shared };
-    }),
-  })).filter((g) => g.flats.length > 0);
-  // Table: the main tenant of each flat only (people sharing are in the flat's "shared persons" popup)
-  const tableRows: BuildingResidentRow[] = property.rooms.slice().sort(byFlat).flatMap((room) => {
-    const { main } = splitMain(room.allocations);
-    return main ? [{
-      id: main.id, name: main.fullName, phone: main.phone, email: main.email, floor: room.floor ?? 0, flat: room.label.replace(/^flat\s+/i, ""), bhk: room.bedrooms,
-      roomId: room.id, shared: isShareableUnit(room), vacant: flatOpen(room, room.allocations.length),
-      people: room.allocations.length, rent: main.monthlyRent, moveIn: main.moveInDate.toLocaleDateString("en-IN"),
-    }] : [];
+  const unitRows: BuildingUnitRow[] = property.rooms.slice().sort(byFlat).map((room) => {
+    const { main, shared } = splitMain(room.allocations);
+    return {
+      roomId: room.id, flat: room.label, floor: room.floor ?? 0, bhk: room.bedrooms, active: room.isActive, listRent: room.rent,
+      shareable: room.roomType === "SHAREABLE", canToggle: isShareableUnit(room), vacant: flatOpen(room, room.allocations.length), people: room.allocations.length,
+      tenant: main ? {
+        id: main.id, name: main.fullName, phone: main.phone, email: main.email, rent: main.monthlyRent,
+        moveIn: main.moveInDate.toLocaleDateString("en-IN"), docIds: main.documents.map((d) => d.id), residentUrl: `/resident/${main.accessToken}`,
+      } : null,
+      shared: shared.map((s) => ({ id: s.id, name: s.fullName, phone: s.phone, email: s.email, moveIn: s.moveInDate.toLocaleDateString("en-IN"), docs: s._count.documents })),
+    };
   });
 
   // ---- Whole flat ----
@@ -328,64 +324,13 @@ export default async function PropertyRoomsPage({ params }: { params: Promise<{ 
           </Panel>
         )}
 
-        {/* Residents */}
         {isBuilding && (
-          <>
-            <Panel>
-              <h2 className="text-lg font-semibold">Residents</h2>
-              {buildingResidentGroups.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">No residents yet. Use “Allocate flats” to rent out a flat.</p>
-              ) : (
-                <div className="mt-4 space-y-4">
-                  {buildingResidentGroups.map((g) => (
-                    <details key={g.floor} className="group rounded-2xl bg-cream/40">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 hover:bg-cream/70 [&::-webkit-details-marker]:hidden">
-                        <span className="font-medium">Floor {g.floor}</span>
-                        <span className="flex items-center gap-3 text-sm text-muted-foreground">
-                          {g.flats.length} {g.flats.length === 1 ? "flat" : "flats"}
-                          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
-                        </span>
-                      </summary>
-                      <div className="space-y-4 px-3 pb-3">
-                        {g.flats.map(({ room, main, shared }) => (
-                          <div key={room.id}>
-                            <p className="mb-2 px-1 text-sm font-medium">{room.label}{room.bedrooms ? ` · ${room.bedrooms} BHK` : ""} · {room.roomType === "SHAREABLE" ? "Shareable" : "Single"}</p>
-                            <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-cream/60 p-4">
-                              <div className="min-w-0 text-sm">
-                                <p className="font-medium">{main.fullName} <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-normal text-primary">Main tenant</span></p>
-                                <p className="text-muted-foreground">{main.phone}{main.email ? ` · ${main.email}` : ""}</p>
-                                <p className="text-muted-foreground">{main.roomCategory} · Floor {main.floorNumber ?? room.floor} · {inr(main.monthlyRent)}/month</p>
-                                <p className="text-muted-foreground">Move-in {main.moveInDate.toLocaleDateString("en-IN")} · {main._count.documents} document(s)</p>
-                              </div>
-                              <div className="flex flex-col items-end gap-2">
-                                <AllocationActions allocationId={main.id} residentUrl={`/resident/${main.accessToken}`} />
-                                {shared.length > 0 && (
-                                  <SharedPersons flat={room.label} persons={shared.map((s) => ({ id: s.id, name: s.fullName, phone: s.phone, email: s.email, moveIn: s.moveInDate.toLocaleDateString("en-IN"), docs: s._count.documents }))} />
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-                  ))}
-                </div>
-              )}
-            </Panel>
-
-            <Panel>
-              <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold">Building residents</h2>
-                  <p className="text-sm text-muted-foreground">Main tenant of each flat, floor by floor.</p>
-                </div>
-              </div>
-              <BuildingResidentsTable
-                floors={floorNos} rows={tableRows} propertyId={property.id} historyCount={historyCount} canEditStatus
-                flats={property.rooms.slice().sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0) || byFlat(a, b)).map((r) => ({ id: r.id, label: r.label, floor: r.floor ?? 0 }))}
-              />
-            </Panel>
-          </>
+          <Panel>
+            <BuildingResidentsTable
+              floors={floorNos} rows={unitRows} propertyId={property.id} historyCounts={historyCounts} canEditStatus
+              flats={property.rooms.slice().sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0) || byFlat(a, b)).map((r) => ({ id: r.id, label: r.label, floor: r.floor ?? 0 }))}
+            />
+          </Panel>
         )}
         {!isBuilding && (
         <Panel>

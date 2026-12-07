@@ -15,7 +15,7 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 // Past tenants of ONE floor (the floor selected in the residents table): button + popup, one tab per flat.
 // Nothing is loaded until the popup opens, then only one flat / one page of 10 rows at a time. Rent, flat and
 // floor are the values saved when the person lived there, so later changes to the flat never alter this list.
-export default function BuildingHistory({ propertyId, count, floor, flats }: { propertyId: string; count: number; floor: number; flats: { id: string; label: string }[] }) {
+export default function BuildingHistory({ propertyId, count, floor, flats, compact = false }: { propertyId: string; count: number; floor: number; flats: { id: string; label: string }[]; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [data, setData] = useState<Page | null>(null);
@@ -140,8 +140,8 @@ export default function BuildingHistory({ propertyId, count, floor, flats }: { p
 
   return (
     <>
-      <button type="button" onClick={() => { setWant({ roomId: null, page: 1 }); setData(null); setOpen(true); }} className="flex items-center gap-2 rounded-full bg-cream px-5 py-2.5 text-sm hover:bg-cream/70">
-        <History className="h-4 w-4" />Tenant history{count > 0 && <span className="rounded-full bg-background px-2 py-0.5 text-[11px]">{count}</span>}
+      <button type="button" onClick={() => { setWant({ roomId: null, page: 1 }); setData(null); setOpen(true); }} className={compact ? "flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border border-foreground/15 bg-background px-3 text-xs transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground" : "flex items-center gap-2 rounded-full bg-cream px-5 py-2.5 text-sm hover:bg-cream/70"}>
+        <History className={compact ? "h-3 w-3" : "h-4 w-4"} />Tenant history{count > 0 && <span className={compact ? "rounded-full bg-cream px-1.5 text-[10px] text-foreground" : "rounded-full bg-background px-2 py-0.5 text-[11px]"}>{count}</span>}
       </button>
       {mounted && open && createPortal(modal, document.body)}
     </>

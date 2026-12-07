@@ -104,6 +104,7 @@ export default function GenerateBill({ rooms }: { rooms: BillRoom[] }) {
           <button type="button" disabled={going || !room} onClick={generate} className="w-full rounded-full bg-primary px-5 py-3 text-primary-foreground hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50">
             {going ? "Opening…" : "Generate Bill"}
           </button>
+          {!room && !error && <p className="text-center text-xs text-muted-foreground">{askFloor && !floorKey ? "Select a floor, then a flat / room, to continue." : "Select a flat / room to continue."}</p>}
         </div>
       </div>
     </div>

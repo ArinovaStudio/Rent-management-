@@ -7,7 +7,7 @@ import AllocationActions from "./allocation-actions";
 export type SharedPerson = { id: string; name: string; phone: string; email: string | null; moveIn: string; docs: number };
 
 // Button + popup with the people sharing a flat with its main tenant. They have no link or bills of their own.
-export default function SharedPersons({ flat, persons }: { flat: string; persons: SharedPerson[] }) {
+export default function SharedPersons({ flat, persons, compact = false }: { flat: string; persons: SharedPerson[]; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -48,8 +48,8 @@ export default function SharedPersons({ flat, persons }: { flat: string; persons
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-full bg-background px-4 py-2 text-sm hover:bg-background/70">
-        <Users className="h-4 w-4" />View details of shared persons ({persons.length})
+      <button type="button" onClick={() => setOpen(true)} aria-label={`View details of shared persons in ${flat}`} className={compact ? "flex items-center gap-1.5 whitespace-nowrap rounded-full border border-foreground/15 px-2.5 py-1 text-xs transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground" : "flex items-center gap-2 rounded-full bg-background px-4 py-2 text-sm hover:bg-background/70"}>
+        <Users className={compact ? "h-3 w-3" : "h-4 w-4"} />{compact ? `${persons.length} shared` : `View details of shared persons (${persons.length})`}
       </button>
       {mounted && open && createPortal(modal, document.body)}
     </>

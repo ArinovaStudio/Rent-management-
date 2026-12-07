@@ -128,7 +128,7 @@ export default function AllocationForm({ propertyId, mode, showFloors, floors, w
               {!sharedDone && <a className="block break-all rounded-2xl bg-background px-4 py-3 text-sm text-primary underline" href={residentUrl} target="_blank" rel="noreferrer">{residentUrl}</a>}
               <div className="flex justify-center gap-2">
                 {!sharedDone && (
-                  <button type="button" onClick={() => { navigator.clipboard.writeText(residentUrl); setCopied(true); }} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground hover:bg-ink">
+                  <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(residentUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked: button stays on Copy link */ } }} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground hover:bg-ink">
                     <Copy className="h-4 w-4" />{copied ? "Copied" : "Copy link"}
                   </button>
                 )}
