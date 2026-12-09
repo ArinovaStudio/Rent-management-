@@ -5,4 +5,4 @@
 
 */
 -- AlterTable
-ALTER TABLE "User" DROP COLUMN "passwordChangedAt";
+ALTER TABLE "User" DROP COLUMN IF EXISTS "passwordChangedAt";

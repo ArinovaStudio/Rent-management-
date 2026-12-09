@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PropertyPage } from "@/components/site-pages/PropertyPage";
+import { ViewTracker } from "@/components/site/ViewTracker";
 import { getLiveProperty, getSimilar } from "@/lib/public-properties";
 
 // Page is built once, then reused for 60 seconds: fast for visitors, availability is never older than a minute.
@@ -23,5 +24,5 @@ export default async function Page({ params }: Props) {
   const p = await getLiveProperty((await params).id);
   if (!p) notFound();
   const similar = await getSimilar(p);
-  return <PropertyPage p={p} similar={similar} />;
+  return <><ViewTracker id={p.id} /><PropertyPage p={p} similar={similar} /></>;
 }

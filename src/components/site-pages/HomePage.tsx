@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { gsap } from "gsap";
-import { ArrowRight, Search, CheckCircle2, Sparkles, Bell, Wallet, Wrench, Quote, Star, Clock3, ShieldCheck, Zap, Droplets } from "lucide-react";
+import { ArrowRight, Search, CheckCircle2, Sparkles, Bell, Wallet, Wrench, Quote, Building2, MapPin, Clock3, ShieldCheck, Zap, Droplets } from "lucide-react";
 import { PropertyCard } from "@/components/site/PropertyCard";
 import { Reveal } from "@/components/site/Reveal";
 import { useLiquidGL } from "@/components/site/useLiquidGL";
@@ -14,11 +14,13 @@ import { EmiCalculator, Affordability } from "@/components/home/Calculators";
 import { Estimator } from "@/components/home/Estimator";
 import { SectionHead } from "@/components/home/shared";
 import { OwnerStats, OwnerBento, ProfitBreakdown, FeatureTabs, OwnerCompare, OwnerTypes } from "@/components/home/OwnerDetails";
-import { images, properties } from "@/data/properties";
+import { images } from "@/data/properties";
+import type { HomeData, HomeTestimonial } from "@/lib/public-properties";
+import { TYPE_LABEL } from "@/lib/home-settings";
 
 type Audience = "seekers" | "owners";
 
-export function HomePage() {
+export function HomePage({ home }: { home: HomeData }) {
   const router = useRouter();
   const pathname = usePathname();
   const aud = useSearchParams().get("for") ?? "seekers";
@@ -42,6 +44,12 @@ export function HomePage() {
   return (
     <div ref={ref}>
       <section className="mx-auto max-w-6xl px-6 pt-32">
+        {home.settings.banner.enabled && home.settings.banner.text && (
+          <div className="mb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl bg-mint px-5 py-3 text-center text-sm font-medium">
+            <span>{home.settings.banner.text}</span>
+            {home.settings.banner.linkLabel && home.settings.banner.linkHref && <Link href={home.settings.banner.linkHref} className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">{home.settings.banner.linkLabel}<ArrowRight className="h-3.5 w-3.5" /></Link>}
+          </div>
+        )}
         <div className="relative z-20 flex justify-center">
           <div role="tablist" aria-label="I am" className="relative inline-flex rounded-full border border-card p-1.5 shadow-soft">
             <div aria-hidden className="liquid-toggle liquidGL pointer-events-none absolute inset-0 rounded-full" />
@@ -53,31 +61,29 @@ export function HomePage() {
             ))}
           </div>
         </div>
-        {audience === "seekers" ? <SeekerHero /> : <OwnerHero />}
+        {audience === "seekers" ? <SeekerHero home={home} /> : <OwnerHero stats={home.stats} />}
       </section>
-      {audience === "seekers" ? <SeekerPage /> : <OwnerPage onSwitch={() => setAudience("seekers")} />}
+      {audience === "seekers" ? <SeekerPage home={home} /> : <OwnerPage home={home} onSwitch={() => setAudience("seekers")} />}
     </div>
   );
 }
 
 /* ---------------- Seekers ---------------- */
 
-function SeekerHero() {
+const upload = (p: string, fallback: string) => (p ? `/api/uploads/${p}` : fallback);
+
+function SeekerHero({ home }: { home: HomeData }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"rent" | "sale">("rent");
+  const { cities, settings } = home;
+  const hero = settings.hero;
   const [q, setQ] = useState("");
   return (
     <div className="mt-14 grid gap-10 md:grid-cols-12 md:items-center">
       <div className="md:col-span-6">
-        <p className="swap text-xs font-medium uppercase tracking-[0.2em] text-primary">For renters & buyers</p>
-        <h1 className="swap mt-5 text-5xl font-bold leading-[0.95] md:text-7xl">Find a home you'll love living in.</h1>
-        <p className="swap mt-6 max-w-md text-lg text-muted-foreground">Verified homes to rent or buy. Zero brokerage.</p>
-        <form onSubmit={(e) => { e.preventDefault(); router.push(`/properties?${new URLSearchParams({ listing: mode, q }).toString()}`); }} className="swap mt-8 rounded-3xl bg-card p-2 shadow-soft ring-1 ring-border">
-          <div className="flex gap-1 p-1">
-            {([["rent", "Rent"], ["sale", "Buy"]] as const).map(([v, l]) => (
-              <button type="button" key={v} onClick={() => setMode(v)} className={`rounded-full px-4 py-1.5 text-sm font-medium ${mode === v ? "bg-secondary text-foreground" : "text-muted-foreground"}`}>{l}</button>
-            ))}
-          </div>
+        {hero.eyebrow && <p className="swap text-xs font-medium uppercase tracking-[0.2em] text-primary">{hero.eyebrow}</p>}
+        <h1 className="swap mt-5 text-5xl font-bold leading-[0.95] md:text-7xl">{hero.headline}</h1>
+        {hero.subtext && <p className="swap mt-6 max-w-md text-lg text-muted-foreground">{hero.subtext}</p>}
+        <form onSubmit={(e) => { e.preventDefault(); router.push(`/properties?${new URLSearchParams({ q }).toString()}`); }} className="swap mt-8 rounded-3xl bg-card p-2 shadow-soft ring-1 ring-border">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
             <label className="flex items-center gap-3 px-3">
               <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -86,21 +92,21 @@ function SeekerHero() {
             <button className="rounded-2xl bg-primary px-6 py-3 text-sm font-medium text-primary-foreground">Search</button>
           </div>
         </form>
-        <div className="swap mt-5 flex flex-wrap gap-2 text-xs">
-          {["Bengaluru", "Pune", "Mumbai", "Goa"].map((c) => <Link key={c} href={{ pathname: "/properties", query: { q: c } }} className="rounded-full bg-secondary px-3 py-1.5 font-medium hover:bg-accent">{c}</Link>)}
-        </div>
+        {cities.length > 0 && <div className="swap mt-5 flex flex-wrap gap-2 text-xs">
+          {cities.map((c) => <Link key={c} href={{ pathname: "/properties", query: { q: c } }} className="rounded-full bg-secondary px-3 py-1.5 font-medium hover:bg-accent">{c}</Link>)}
+        </div>}
       </div>
       <div className="relative md:col-span-6">
         <div className="swap grid grid-cols-5 gap-3">
           <div className="group col-span-3 overflow-hidden rounded-[2rem]">
-            <img src={images.p1} alt="Bright living room" fetchPriority="high" className="h-[440px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110" />
+            <img src={upload(hero.images[0], images.p1)} alt="Bright living room" fetchPriority="high" className="h-[440px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110" />
           </div>
           <div className="col-span-2 grid gap-3">
             <div className="group overflow-hidden rounded-[2rem]">
-              <img src={images.hero} alt="Residential tower" className="h-[214px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110" />
+              <img src={upload(hero.images[1], images.hero)} alt="Residential tower" className="h-[214px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110" />
             </div>
             <div className="group overflow-hidden rounded-[2rem]">
-              <img src={images.p3} alt="Villa with pool" className="h-[214px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110" />
+              <img src={upload(hero.images[2], images.p3)} alt="Modern home exterior" className="h-[214px] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110" />
             </div>
           </div>
         </div>
@@ -111,55 +117,50 @@ function SeekerHero() {
   );
 }
 
-const typeTiles = [
-  { label: "Apartments", type: "Apartment", img: images.p1, n: 412 },
-  { label: "PGs & co-living", type: "PG", img: images.p2, n: 126 },
-  { label: "Villas", type: "Villa", img: images.p3, n: 34 },
-  { label: "Buildings", type: "Building", img: images.hero, n: 48 },
-] as const;
+const TILE_IMG = { Apartment: images.p1, PG: images.p2, Building: images.hero } as const;
+const TILE_COLS: Record<number, string> = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3" };
 
-function SeekerPage() {
-  const [tab, setTab] = useState<"rent" | "sale">("rent");
-  const list = properties.filter((p) => p.listing === tab).slice(0, 6);
+function SeekerPage({ home }: { home: HomeData }) {
+  const { popular, types, settings, testimonials } = home;
+  const on = settings.sections;
   return (
     <>
-      <section className="mx-auto max-w-6xl px-6 pt-24">
-        <Reveal className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {typeTiles.map((t) => (
-            <Link key={t.type} href={{ pathname: "/properties", query: { type: t.type } }} className="group relative h-48 overflow-hidden rounded-3xl md:h-64">
-              <img src={t.img} alt={t.label} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" />
-              <div className="absolute bottom-4 left-4 text-ink-foreground"><p className="font-display text-lg font-semibold">{t.label}</p><p className="text-xs opacity-80">{t.n} listings</p></div>
-            </Link>
-          ))}
-        </Reveal>
-      </section>
+      {on.types && types.length > 0 && (
+        <section className="mx-auto max-w-6xl px-6 pt-24">
+          <Reveal className={`grid grid-cols-2 gap-4 ${TILE_COLS[types.length] ?? "md:grid-cols-3"}`}>
+            {types.map(({ type, count }) => (
+              <Link key={type} href={{ pathname: "/properties", query: { type } }} className="group relative h-48 overflow-hidden rounded-3xl md:h-64">
+                <img src={upload(settings.types[type].image, TILE_IMG[type])} alt={TYPE_LABEL[type]} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" />
+                <div className="absolute bottom-4 left-4 text-ink-foreground"><p className="font-display text-lg font-semibold">{TYPE_LABEL[type]}</p><p className="text-xs opacity-80">{count} {count === 1 ? "listing" : "listings"}</p></div>
+              </Link>
+            ))}
+          </Reveal>
+        </section>
+      )}
 
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHead eyebrow="Listings" title="Popular right now" />
-          <div className="flex rounded-full bg-secondary p-1">
-            {([["rent", "To rent"], ["sale", "To buy"]] as const).map(([v, l]) => <button key={v} type="button" onClick={() => setTab(v)} className={`rounded-full px-4 py-2 text-sm font-medium ${tab === v ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{l}</button>)}
-          </div>
-        </div>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map((p) => <PropertyCard key={p.id} p={p} />)}</div>
-        <Link href={{ pathname: "/properties", query: { listing: tab } }} className="mx-auto mt-10 flex w-fit items-center gap-2 rounded-full bg-secondary px-6 py-3 text-sm font-medium">View all {tab === "rent" ? "rentals" : "homes for sale"} <ArrowRight className="h-4 w-4" /></Link>
-      </section>
+      {on.popular && popular.length > 0 && (
+        <section className="mx-auto max-w-6xl px-6 py-24">
+          <SectionHead eyebrow="Listings" title={settings.popular.title} />
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{popular.map((p) => <PropertyCard key={p.id} p={p} />)}</div>
+          <Link href="/properties" className="mx-auto mt-10 flex w-fit items-center gap-2 rounded-full bg-secondary px-6 py-3 text-sm font-medium">View all properties <ArrowRight className="h-4 w-4" /></Link>
+        </section>
+      )}
 
-      <IlloSteps eyebrow="How it works" title="Three steps to your keys" steps={[[SearchIllo, "Search", "Filter verified homes by city, budget and type."], [VisitIllo, "Visit", "Pick a slot — the manager confirms it."], [KeyIllo, "Move in", "Sign online and get your tenant portal."]]} />
+      {on.howItWorks && <IlloSteps eyebrow="How it works" title="Three steps to your keys" steps={[[SearchIllo, "Search", "Filter verified homes by city, budget and type."], [VisitIllo, "Visit", "Pick a slot — the manager confirms it."], [KeyIllo, "Move in", "Sign online and get your tenant portal."]]} />}
 
-      <section className="mx-4 rounded-[2.5rem] bg-mint px-6 py-24">
+      {on.budget && <section className="mx-4 rounded-[2.5rem] bg-mint px-6 py-24">
         <div className="mx-auto max-w-6xl">
           <SectionHead eyebrow="Plan ahead" title="Know your budget" />
           <div className="mt-10 grid gap-4 md:grid-cols-2"><EmiCalculator /><Affordability /></div>
         </div>
-      </section>
+      </section>}
 
-      <TenantPortalSection />
+      {on.tenantPortal && <TenantPortalSection />}
 
-      <Voices items={[["Found my flat on Sunday, keys by Friday.", "Ananya R.", "Tenant, Bengaluru"], ["Clear titles, real photos, no broker.", "Kabir & Meera", "Buyers, Pune"], ["Plumbing fixed the same day I raised it.", "Ishaan P.", "PG resident"]]} />
+      {on.testimonials && <Voices items={testimonials.seekers} />}
 
-      <Cta title="Ready when you are." primary={{ label: "Homes to rent", to: "rent" }} secondary={{ label: "Homes to buy", to: "sale" }} />
+      <Cta title={settings.cta.title} primary={{ label: "Browse homes", href: "/properties" }} secondary={{ label: "List your property", href: "/?for=owners" }} />
     </>
   );
 }
@@ -299,7 +300,7 @@ function PhoneMock({ view }: { view: TenantView }) {
 
 /* ---------------- Owners ---------------- */
 
-function OwnerHero() {
+function OwnerHero({ stats }: { stats: HomeData["stats"] }) {
   return (
     <div className="mt-14">
       <div className="mx-auto max-w-3xl text-center">
@@ -334,15 +335,15 @@ function OwnerHero() {
           <p className="font-display text-4xl font-bold">₹36,000</p>
           <p className="mt-1 flex items-center gap-1.5 text-xs opacity-80"><CheckCircle2 className="h-3.5 w-3.5" />Paid on 1 Dec · auto receipt sent</p>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-            {[["0%", "brokerage"], ["18d", "to fill"], ["98%", "on time"]].map(([v, l]) => <div key={l} className="rounded-xl bg-ink-foreground/10 py-2"><b className="block text-base">{v}</b>{l}</div>)}
+            {[["0%", "brokerage"], [String(stats.properties), "properties"], [String(stats.cities), stats.cities === 1 ? "city" : "cities"]].map(([v, l]) => <div key={l} className="rounded-xl bg-ink-foreground/10 py-2"><b className="block text-base">{v}</b>{l}</div>)}
           </div>
         </HeroStep>
       </div>
 
       <div className="swap mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-muted-foreground">
-        <span className="flex items-center gap-2"><div className="flex -space-x-2">{["FM", "LV", "RD", "AK"].map((i, k) => <span key={i} className={`grid h-8 w-8 place-items-center rounded-full text-[10px] font-semibold ring-2 ring-background ${["bg-mint", "bg-blush", "bg-cream", "bg-accent"][k]}`}>{i}</span>)}</div><b className="text-foreground">1,200+</b> owners</span>
-        <span className="flex items-center gap-1"><Star className="h-4 w-4 fill-primary text-primary" /><b className="text-foreground">4.8</b> average rating</span>
-        <span className="flex items-center gap-1"><Wallet className="h-4 w-4 text-primary" /><b className="text-foreground">₹42 Cr</b> rent collected</span>
+        <span className="flex items-center gap-1"><Building2 className="h-4 w-4 text-primary" /><b className="text-foreground">{stats.properties}</b> {stats.properties === 1 ? "property" : "properties"} listed</span>
+        <span className="flex items-center gap-1"><MapPin className="h-4 w-4 text-primary" /><b className="text-foreground">{stats.cities}</b> {stats.cities === 1 ? "city" : "cities"}</span>
+        <span className="flex items-center gap-1"><Wallet className="h-4 w-4 text-primary" /><b className="text-foreground">{stats.owners}</b> {stats.owners === 1 ? "owner" : "owners"} on the platform</span>
       </div>
     </div>
   );
@@ -372,11 +373,11 @@ const features = [
   { eyebrow: "Operations", t: "Your team, on track", d: "Inspections, readings and repairs with checklists.", Mock: TasksMock, bg: "bg-mint" },
 ];
 
-function OwnerPage({ onSwitch }: { onSwitch: () => void }) {
+function OwnerPage({ home, onSwitch }: { home: HomeData; onSwitch: () => void }) {
   return (
     <>
       <IlloSteps eyebrow="How it works" title="From empty to full house" steps={[[ListIllo, "List", "Add your property for rent or sale."], [LeadsIllo, "Fill", "Enquiries flow into your lead pipeline."], [ManageIllo, "Manage", "Rent, repairs and residents in one place."]]} />
-      <OwnerStats />
+      <OwnerStats stats={home.stats} />
       <OwnerBento />
       <ProfitBreakdown />
       <FeatureTabs />
@@ -406,7 +407,7 @@ function OwnerPage({ onSwitch }: { onSwitch: () => void }) {
       <OwnerCompare />
       <OwnerTypes />
 
-      <Voices items={[["We stopped losing enquiries in spreadsheets.", "Farhan M.", "Owner, Pune"], ["Checklists save my manager hours weekly.", "Lakshmi V.", "PG owner"], ["98% of rent now arrives on time.", "Rohan D.", "Landlord, Mumbai"]]} />
+      {home.settings.sections.testimonials && <Voices items={home.testimonials.owners} />}
 
       <section className="mx-4 mt-24 rounded-[2.5rem] bg-mint px-6 py-20">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row md:items-end">
@@ -442,15 +443,16 @@ function IlloSteps({ eyebrow, title, steps }: { eyebrow: string; title: string; 
   );
 }
 
-function Voices({ items }: { items: [string, string, string][] }) {
+function Voices({ items }: { items: HomeTestimonial[] }) {
+  if (items.length === 0) return null;
   return (
     <section className="mx-auto max-w-6xl px-6">
       <div className="grid gap-4 md:grid-cols-3">
-        {items.map(([q, n, r], i) => (
-          <figure key={n} className={`swap rounded-3xl p-8 ${["bg-mint", "bg-cream", "bg-blush"][i]}`}>
+        {items.map(({ id, quote: q, name: n, role: r }, i) => (
+          <figure key={id} className={`swap rounded-3xl p-8 ${["bg-mint", "bg-cream", "bg-blush"][i]}`}>
             <Quote className="h-6 w-6 text-primary" />
             <blockquote className="mt-6 font-display text-xl leading-snug">{q}</blockquote>
-            <figcaption className="mt-6 text-sm"><b>{n}</b> · <span className="text-muted-foreground">{r}</span></figcaption>
+            <figcaption className="mt-6 text-sm"><b>{n}</b>{r && <> · <span className="text-muted-foreground">{r}</span></>}</figcaption>
           </figure>
         ))}
       </div>
@@ -458,14 +460,14 @@ function Voices({ items }: { items: [string, string, string][] }) {
   );
 }
 
-function Cta({ title, primary, secondary }: { title: string; primary: { label: string; to: string }; secondary: { label: string; to: string } }) {
+function Cta({ title, primary, secondary }: { title: string; primary: { label: string; href: string }; secondary: { label: string; href: string } }) {
   return (
     <section className="mx-4 mt-24 rounded-[2.5rem] bg-mint px-6 py-20">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row md:items-end">
         <h2 className="max-w-2xl text-4xl font-bold md:text-6xl">{title}</h2>
         <div className="flex flex-wrap gap-3">
-          <Link href={{ pathname: "/properties", query: { listing: primary.to } }} className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground">{primary.label}</Link>
-          <Link href={{ pathname: "/properties", query: { listing: secondary.to } }} className="rounded-full bg-card px-6 py-3 text-sm font-medium">{secondary.label}</Link>
+          <Link href={primary.href} className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground">{primary.label}</Link>
+          <Link href={secondary.href} className="rounded-full bg-card px-6 py-3 text-sm font-medium">{secondary.label}</Link>
         </div>
       </div>
     </section>

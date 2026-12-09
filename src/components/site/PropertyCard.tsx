@@ -99,9 +99,9 @@ export function PropertyCard({ p, layout = "auto" }: { p: Property; layout?: "au
           </div>
         )}
         {p.summary && <p className="line-clamp-2 hidden text-xs text-muted-foreground sm:block">{p.summary}</p>}
-        {p.tags.length > 0 && <div className="hidden flex-wrap gap-1.5 sm:flex">
+        {/* {p.tags.length > 0 && <div className="hidden flex-wrap gap-1.5 sm:flex">
           {p.tags.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-mint/70 px-2.5 py-1 text-[11px] font-medium text-accent-foreground">{t}</span>)}
-        </div>}
+        </div>} */}
         {p.listing === "rent" && p.units > 1 && p.type !== "Apartment" && (
           <div className="hidden sm:block">
             <div className="flex justify-between text-[11px] text-muted-foreground"><span>{p.available} of {p.units} {unitWord} available</span><span>{occupancy}% occupied</span></div>

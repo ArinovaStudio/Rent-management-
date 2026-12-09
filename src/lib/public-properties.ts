@@ -8,6 +8,7 @@ import { amenityCharges } from "@/lib/amenity-charges";
 import { PLATFORM_LISTER } from "@/lib/property-fields";
 import { AMENITY_FILTERS, FURNISHING_FILTERS, PAGE_SIZE, TYPE_FILTERS } from "@/lib/listing-filters";
 import { type Property, type PropertyType } from "@/data/properties";
+import { HOME_KEY, TYPE_KEYS, normalizeHomeSettings, type HomeSettings, type TypeKey } from "@/lib/home-settings";
 
 // Live = switched on (the admin active / inactive toggle). No approval or publish step.
 const LIVE = { isActive: true } satisfies Prisma.PropertyWhereInput;
@@ -160,7 +161,7 @@ function toCard(p: ListRow): Property {
 
 export type ListingQuery = {
   q: string; type: string; sort: string; beds: number; baths: number; minArea: number; maxPrice: number;
-  furnishing: string; city: string; amen: string[]; avail: boolean; page: number;
+  furnishing: string; state: string; city: string; amen: string[]; avail: boolean; featured: boolean; page: number;
 };
 
 type SP = Record<string, string | string[] | undefined>;
@@ -180,6 +181,8 @@ export function parseListingQuery(sp: SP): ListingQuery {
     minArea: num("minArea", 10000),
     maxPrice: num("maxPrice", 10_000_000),
     furnishing: (FURNISHING_FILTERS as readonly string[]).includes(furnishing) ? furnishing : "any",
+    state: one("state").trim().slice(0, 60) || "All",
+    featured: one("featured") === "true",
     city: one("city").slice(0, 60) || "All",
     amen: one("amen").split(",").filter((a) => (AMENITY_FILTERS as readonly string[]).includes(a)),
     avail: one("avail") === "true",
@@ -195,6 +198,7 @@ function atLeast(field: "bedrooms" | "bathrooms" | "areaSqft", n: number): Prism
 function buildWhere(f: ListingQuery): Prisma.PropertyWhereInput {
   const and: Prisma.PropertyWhereInput[] = [];
   if (f.type !== "All") and.push({ type: { in: DB_TYPES[f.type] } });
+  if (f.state !== "All") and.push({ state: f.state });
   if (f.city !== "All") and.push({ city: f.city });
   if (f.beds > 0) and.push(atLeast("bedrooms", f.beds));
   if (f.baths > 0) and.push(atLeast("bathrooms", f.baths));
@@ -207,6 +211,7 @@ function buildWhere(f: ListingQuery): Prisma.PropertyWhereInput {
   if (f.maxPrice > 0) and.push({ OR: [{ price: { lte: f.maxPrice } }, { price: null, rooms: { some: { isActive: true, rent: { lte: f.maxPrice } } } }] });
   if (f.amen.length) and.push({ amenities: { hasEvery: f.amen } });
   if (f.avail) and.push({ rooms: { some: { isActive: true, allocations: { none: { status: "ACTIVE" } } } } });
+  if (f.featured) and.push({ featured: true });
   if (f.q) {
     const c = { contains: f.q, mode: "insensitive" } as const;
     and.push({ OR: [{ name: c }, { city: c }, { district: c }, { state: c }, { developer: c }, { address: c }] });
@@ -235,8 +240,17 @@ export async function getLiveProperties(f: ListingQuery) {
 }
 
 export const getCities = unstable_cache(
-  async () => (await prisma.property.findMany({ where: LIVE, distinct: ["city"], select: { city: true }, orderBy: { city: "asc" } })).map((r) => r.city),
+  async (state?: string) => {
+    const where = state ? { ...LIVE, state } : LIVE;
+    return (await prisma.property.findMany({ where, distinct: ["city"], select: { city: true }, orderBy: { city: "asc" } })).map((r) => r.city);
+  },
   ["live-cities"],
+  { revalidate: 300 },
+);
+
+export const getStates = unstable_cache(
+  async () => (await prisma.property.findMany({ where: LIVE, distinct: ["state"], select: { state: true }, orderBy: { state: "asc" } })).map((r) => r.state).filter((s): s is string => !!s),
+  ["live-states"],
   { revalidate: 300 },
 );
 
@@ -323,4 +337,60 @@ export async function getSimilar(p: Property) {
     select: LIST_SELECT,
   });
   return rows.map(toCard);
+}
+
+export type HomeTestimonial = { id: string; quote: string; name: string; role: string };
+export type HomeData = {
+  settings: HomeSettings;
+  popular: Property[];
+  types: { type: TypeKey; count: number }[];
+  cities: string[];
+  testimonials: { seekers: HomeTestimonial[]; owners: HomeTestimonial[] };
+  stats: { properties: number; cities: number; owners: number };
+};
+
+export async function getHomeData(): Promise<HomeData> {
+  const row = await prisma.siteSettings.findUnique({ where: { key: HOME_KEY } });
+  const settings = normalizeHomeSettings(row?.value);
+  const { popular: pop } = settings;
+
+  const popularRows = async () => {
+    if (pop.mode === "manual") {
+      const found = pop.ids.length ? await prisma.property.findMany({ where: { ...LIVE, id: { in: pop.ids } }, select: LIST_SELECT }) : [];
+      const byId = new Map(found.map((r) => [r.id, r]));
+      return pop.ids.map((id) => byId.get(id)).filter((r): r is NonNullable<typeof r> => !!r).slice(0, pop.count);
+    }
+    const orderBy: Prisma.PropertyOrderByWithRelationInput[] =
+      pop.mode === "views" ? [{ viewCount: "desc" }, { featured: "desc" }, { createdAt: "desc" }] : [{ createdAt: "desc" }];
+    return prisma.property.findMany({ where: LIVE, orderBy, take: pop.count, select: LIST_SELECT });
+  };
+
+  const [rows, byType, byCity, owners, allCities, tests] = await Promise.all([
+    settings.sections.popular ? popularRows() : Promise.resolve([]),
+    prisma.property.groupBy({ by: ["type"], where: LIVE, _count: { _all: true } }),
+    prisma.property.groupBy({ by: ["city"], where: LIVE, _count: { _all: true }, orderBy: { _count: { city: "desc" } }, take: 4 }),
+    prisma.property.groupBy({ by: ["ownerId"], where: LIVE }),
+    getCities(),
+    prisma.testimonial.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 12 }),
+  ]);
+
+  const counts = new Map<TypeKey, number>();
+  let properties = 0;
+  for (const r of byType) {
+    const t = (TYPE[r.type] ?? "Apartment") as TypeKey; // flats are listed under Apartment
+    counts.set(t, (counts.get(t) ?? 0) + r._count._all);
+    properties += r._count._all;
+  }
+  const mapT = (t: (typeof tests)[number]): HomeTestimonial => ({ id: t.id, quote: t.quote, name: t.name, role: t.role ?? "" });
+  return {
+    settings,
+    popular: rows.map(toCard),
+    types: TYPE_KEYS.map((type) => ({ type, count: counts.get(type) ?? 0 })).filter((t) => t.count > 0 && settings.types[t.type].show),
+    cities: settings.cities.mode === "manual" ? settings.cities.list : byCity.map((c) => c.city),
+    testimonials: {
+      seekers: tests.filter((t) => t.audience === "SEEKERS").slice(0, 3).map(mapT),
+      owners: tests.filter((t) => t.audience === "OWNERS").slice(0, 3).map(mapT),
+    },
+    stats: { properties, cities: allCities.length, owners: owners.length },
+  };
 }

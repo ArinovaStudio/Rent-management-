@@ -591,7 +591,7 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
             ) : (
               <F label={shared ? "Rent for the whole flat (₹ / month)" : "Rent (₹ / month)"}><input className="field" name="price" type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Enter monthly rent" /></F>
             )}
-            <F label="Service charge (₹ / year)"><input className="field" name="serviceCharge" type="number" min={0} defaultValue={L?.serviceCharge ?? ""} placeholder="Annual service charge" /></F>
+            <F label="Service charge (₹ / month)"><input className="field" name="serviceCharge" type="number" min={0} defaultValue={L?.serviceCharge ?? ""} placeholder="Monthly service charge" /></F>
             <div className="flex flex-col gap-2 text-sm">
               <div className="flex items-center justify-between">
                 <label htmlFor="builtUpAreaInput" className="font-medium">Built-up area</label>
@@ -661,8 +661,7 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
               coOwners={coOwners}
               managers={managers}
             />
-            {/* <ToggleRow title="Published" desc="Visible to the public once approved." name="isPublished" defaultChecked={L?.isPublished ?? true} disabled={!can("isPublished")} />
-            <ToggleRow title="Featured property" desc={can("featured") ? "Marks the property as featured. Saved with the property, but no listing page reads it yet." : "Only a Super Admin can change this."} name="featured" defaultChecked={L?.featured ?? false} disabled={!can("featured")} /> */}
+            <ToggleRow title="Featured property" desc={can("featured") ? "Marks the property as featured. Shown at the top of the listings page." : "Only a Super Admin can change this."} name="featured" defaultChecked={L?.featured ?? false} disabled={!can("featured")} />
           </Section>
 
           <Section id="documents" title="Documents" hint="PDF, JPG, PNG or WebP, up to 10 MB each.">

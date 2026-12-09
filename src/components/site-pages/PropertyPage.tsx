@@ -79,7 +79,7 @@ export function PropertyPage({ p, similar }: { p: PropertyDetail; similar: Prope
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-full bg-mint px-3 py-1 font-medium text-primary">For rent · {p.type}</span>
-            {p.tags.map((t) => <span key={t} className="rounded-full bg-secondary px-3 py-1 font-medium">{t}</span>)}
+            {/* {p.tags.map((t) => <span key={t} className="rounded-full bg-secondary px-3 py-1 font-medium">{t}</span>)} */}
           </div>
           <h1 className="mt-3 text-4xl font-bold md:text-6xl">{p.name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
@@ -148,7 +148,7 @@ export function PropertyPage({ p, similar }: { p: PropertyDetail; similar: Prope
           <section id="units" className="scroll-mt-44">
             <h2 className="text-2xl font-bold">Units & pricing</h2>
             {hasUnits ? (
-              <div className="mt-4 overflow-hidden rounded-3xl ring-1 ring-border">
+              <div className="mt-4 overflow-hidden rounded-2xl ring-1 ring-border">
                 <table className="w-full text-sm">
                   <thead className="bg-secondary text-left text-xs uppercase tracking-wider text-muted-foreground">
                     <tr><th className="p-4">Type</th><th className="p-4">Area</th><th className="hidden p-4 md:table-cell">Per ft²</th><th className="p-4">Rent</th><th className="p-4 text-right">Available</th></tr>

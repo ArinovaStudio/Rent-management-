@@ -11,11 +11,11 @@ import { SectionHead, inr } from "@/components/home/shared";
 import { images } from "@/data/properties";
 
 /* ---------- 1. Stats strip ---------- */
-export function OwnerStats() {
+export function OwnerStats({ stats }: { stats: { properties: number; cities: number; owners: number } }) {
   const s = [
-    ["18 days", "average time to fill a vacancy", "vs 52 days offline"],
-    ["98%", "rent collected on time", "with auto-reminders"],
-    ["6 hrs", "saved every week", "per property managed"],
+    [String(stats.properties), stats.properties === 1 ? "property listed" : "properties listed", "live on the website now"],
+    [String(stats.cities), stats.cities === 1 ? "city covered" : "cities covered", "where tenants can find you"],
+    [String(stats.owners), stats.owners === 1 ? "owner on the platform" : "owners on the platform", "listing directly, no broker"],
     ["0%", "brokerage on direct tenants", "you keep the full deposit"],
   ];
   return (

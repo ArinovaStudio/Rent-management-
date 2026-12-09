@@ -112,6 +112,7 @@ model User {
   emailVerifiedAt DateTime?
   role          Role           @default(PROPERTY_ADMIN)
   createdAt     DateTime       @default(now())
+  passwordChangedAt DateTime?
   createdById   String?
   createdBy     User?          @relation("CreatedUsers", fields: [createdById], references: [id])
   createdUsers  User[]         @relation("CreatedUsers")
@@ -281,6 +282,7 @@ model Property {
   nearbyPlaces        Json      @default("[]")
   isPublished         Boolean   @default(true)
   featured            Boolean   @default(false)
+  viewCount           Int       @default(0)
   // Google Maps link as pasted by the owner, monthly charge per amenity (name -> rupees; missing = included),
   // and whether the property is open for new residents (false = e.g. under construction)
   mapUrl              String?
@@ -294,6 +296,7 @@ model Property {
 
   @@index([ownerId])
   @@index([status])
+  @@index([viewCount])
 }
 
 // The unit people get allocated to: a PG room, a bedroom in a sharing flat,
@@ -616,4 +619,30 @@ model RentPayment {
 
   @@unique([allocationId, period])
   @@index([allocationId])
+}
+
+// Super Admin editable home page. One row per page, key "home"; the JSON is validated in code.
+model SiteSettings {
+  key         String   @id
+  value       Json     @default("{}")
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
+enum TestimonialAudience {
+  SEEKERS
+  OWNERS
+}
+
+model Testimonial {
+  id        String              @id @default(cuid())
+  audience  TestimonialAudience @default(SEEKERS)
+  quote     String
+  name      String
+  role      String?
+  sortOrder Int                 @default(0)
+  isActive  Boolean             @default(true)
+  createdAt DateTime            @default(now())
+
+  @@index([audience, isActive, sortOrder])
 }
