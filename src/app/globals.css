@@ -149,3 +149,52 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
 .bill-btn.secondary { background: #fff; color: #111; border: 1px solid #ccc; }
 .bill-paid { color: #1a7f37; font-size: 0.85rem; }
 .bill-due { color: #b42318; font-size: 0.85rem; }
+
+/* ================= Public website (Urban Real Estate front end) =================
+   New tokens are plain channel triples, like the ones above, so bg-card/90, bg-mint/70 etc. work.
+   Only three values differ from the admin palette (background, border, ink), so those live
+   under .site and the admin / dashboard pages keep their current look. */
+:root {
+  --card: 1 0 0;
+  --card-foreground: 0.17 0.01 160;
+  --popover: 1 0 0;
+  --popover-foreground: 0.17 0.01 160;
+  --secondary: 0.96 0.018 85;
+  --secondary-foreground: 0.17 0.01 160;
+  --accent: 0.9 0.05 150;
+  --accent-foreground: 0.25 0.06 158;
+  --surface: 0.935 0.03 150;
+  --mint: 0.95 0.03 155;
+  --blush: 0.955 0.025 70;
+  --input: 0.91 0.02 90;
+  --ring: 0.42 0.085 158;
+}
+
+.site {
+  --background: 0.99 0.006 85;
+  --border: 0.91 0.02 90;
+  --ink: 0.2 0.03 160;
+  --ink-foreground: 0.98 0.01 90;
+  background-color: oklch(var(--background));
+  color: oklch(var(--foreground));
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.site h1, .site h2, .site h3, .site h4 {
+  font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+/* Glass effect (liquidGL); the blur stays as fallback when the script is not available */
+.liquidGL {
+  background: oklch(1 0 0 / 0.55);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+
+/* Neutralise the legacy element rules (input, select, form, table...) inside the public site only.
+   :where() keeps this at the same weight as those rules, so Tailwind classes still win. */
+:where(.site) form { display: block; gap: 0; }
+:where(.site) input, :where(.site) select, :where(.site) textarea { padding: 0; border: 0 solid oklch(var(--border)); border-radius: 0; background-color: transparent; color: inherit; }
+:where(.site) table { font-size: inherit; border-collapse: collapse; }
+:where(.site) th, :where(.site) td { padding: 0; border-bottom-width: 0; text-align: left; }
+:where(.site) ol, :where(.site) dl, :where(.site) dd, :where(.site) blockquote { margin: 0; }
+:where(.site) ol { padding: 0; list-style: none; }

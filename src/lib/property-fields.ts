@@ -161,7 +161,6 @@ function run(fd: FormData, role: Role) {
   put("mapUrl", mapUrl);
 
   // 10. Visibility
-  put("isPublished", fd.get("isPublished") === "on");
   put("featured", fd.get("featured") === "on");
 
   return { data, videoFile, removeVideo };

@@ -149,7 +149,14 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
   const base = propertiesBase(role);
   const backTo = editing && (propertyId ?? initial?.id) ? propertyHome(role, (propertyId ?? initial?.id) as string) : base;
   const [price, setPrice] = useState(L?.price != null ? String(L.price) : "");
-  const [area, setArea] = useState(L?.builtUpAreaSqm != null ? String(L.builtUpAreaSqm) : "");
+  const SQFT = 10.7639; // 1 m² = 10.7639 sq ft
+  const [isSqft, setIsSqft] = useState(true);
+  const [areaText, setAreaText] = useState(L?.builtUpAreaSqm != null ? String(Math.round(L.builtUpAreaSqm * SQFT)) : "");
+  const area = Number(areaText) > 0 ? String(isSqft ? Number((Number(areaText) / SQFT).toFixed(4)) : Number(areaText)) : ""; // m²
+  const switchUnit = (toSqft: boolean) => {
+    if (toSqft !== isSqft && Number(area) > 0) setAreaText(String(toSqft ? Math.round(Number(area) * SQFT) : Number(Number(area).toFixed(2))));
+    setIsSqft(toSqft);
+  };
   // Whole-unit (non-sharing) properties describe their rooms here; saved into the listing layout fields
   const [unitRooms, setUnitRooms] = useState<RoomState[]>(() => {
     if (initial?.sharing) return [];
@@ -585,8 +592,23 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
               <F label={shared ? "Rent for the whole flat (₹ / month)" : "Rent (₹ / month)"}><input className="field" name="price" type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Enter monthly rent" /></F>
             )}
             <F label="Service charge (₹ / year)"><input className="field" name="serviceCharge" type="number" min={0} defaultValue={L?.serviceCharge ?? ""} placeholder="Annual service charge" /></F>
-            <F label="Built-up area (m²)"><input className="field" name="builtUpAreaSqm" type="number" min={0} step="any" value={area} onChange={(e) => setArea(e.target.value)} placeholder="Enter area" /></F>
-            {!multiRoom && <F label="Rent per m²"><div className="field text-muted-foreground">{perSqm != null ? inr(perSqm) : "Calculated automatically"}</div></F>}
+            <div className="flex flex-col gap-2 text-sm">
+              <div className="flex items-center justify-between">
+                <label htmlFor="builtUpAreaInput" className="font-medium">Built-up area</label>
+                <div className="flex items-center gap-2 text-xs font-medium">
+                  <span className={isSqft ? "text-muted-foreground" : "text-foreground"}>m²</span>
+                  <button type="button" role="switch" aria-checked={isSqft} aria-label="Area unit: m² or sq ft" onClick={() => switchUnit(!isSqft)}
+                    className={`relative h-5 w-9 rounded-full transition-colors ${isSqft ? "bg-primary" : "bg-border"}`}>
+                    <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${isSqft ? "translate-x-4" : ""}`} />
+                  </button>
+                  <span className={isSqft ? "text-foreground" : "text-muted-foreground"}>sq ft</span>
+                </div>
+              </div>
+              <input id="builtUpAreaInput" className="field" type="number" min={0} step="any" value={areaText} onChange={(e) => setAreaText(e.target.value)}
+                placeholder={isSqft ? "Enter area in sq ft" : "Enter area in m²"} />
+              <input type="hidden" name="builtUpAreaSqm" value={area} />
+            </div>
+            {!multiRoom && <F label={isSqft ? "Rent per sq ft" : "Rent per m²"}><div className="field text-muted-foreground">{perSqm != null ? inr(isSqft ? Math.round(perSqm / 10.764) : perSqm) : "Calculated automatically"}</div></F>}
           </Section>
 
           <Section id="amenities" title="Amenities" hint="Tap to select what applies, or add your own. Add a monthly charge under an amenity, or leave it blank if it is included in the rent.">
@@ -707,7 +729,7 @@ export default function PropertyForm({ initial, owners, role, listedBy, property
               <p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{city || "City"}</p>
               <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{short || "Short description appears here."}</p>
               <div className="mt-4 flex gap-4 text-sm">
-                <span className="flex items-center gap-1.5"><Maximize className="h-4 w-4 text-primary" />{area || 0} m²</span>
+                <span className="flex items-center gap-1.5"><Maximize className="h-4 w-4 text-primary" />{isSqft && area ? `${Math.round(Number(area) * SQFT).toLocaleString()} sq ft` : area ? `${Number(area).toLocaleString()} m²` : "0"}</span>
                 {flatLike && <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-primary" />{beds || 0}</span>}
                 {!isBuilding && <span className="flex items-center gap-1.5"><BathIcon className="h-4 w-4 text-primary" />{isPG ? pgBaths : baths || 0}</span>}
               </div>

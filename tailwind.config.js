@@ -20,6 +20,22 @@ module.exports = {
         border: c("border"),
         cream: c("cream"),
         ink: { DEFAULT: c("ink"), foreground: c("ink-foreground") },
+        // ---- Public site (Lovable front end) ----
+        card: { DEFAULT: c("card"), foreground: c("card-foreground") },
+        popover: { DEFAULT: c("popover"), foreground: c("popover-foreground") },
+        secondary: { DEFAULT: c("secondary"), foreground: c("secondary-foreground") },
+        accent: { DEFAULT: c("accent"), foreground: c("accent-foreground") },
+        surface: c("surface"),
+        mint: c("mint"),
+        blush: c("blush"),
+        input: c("input"),
+        ring: c("ring"),
+      },
+      boxShadow: {
+        soft: "0 30px 60px -30px oklch(0.17 0.01 160 / 0.25)",
+      },
+      fontFamily: {
+        display: ["var(--font-dm-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       // Same radius scale as Najm (base 1rem)
       borderRadius: {
