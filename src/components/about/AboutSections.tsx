@@ -1,44 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, Eye, HeartHandshake, Leaf, MapPin, ArrowRight, Search, Wrench, CreditCard, Clock, Phone, Mail, Linkedin, Building2, Users, Quote } from "lucide-react";
+import Image from "next/image";
+import { ShieldCheck, Eye, HeartHandshake, Leaf, MapPin, ArrowRight, Search, Wrench, CreditCard, Clock, Phone, Mail, ExternalLink, Building2, Users, Quote } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { images } from "@/data/properties";
-
-const timeline = [
-  ["2019", "Started in Bengaluru", "Three friends tired of broker fees list their first 12 flats."],
-  ["2021", "Tenant portal launches", "Rent, bills and repairs move online for 1,000 residents."],
-  ["2023", "Owner platform", "Leads, tasks and announcements for owners and managers."],
-  ["2025", "14 cities", "Expansion to Pune, Mumbai, Hyderabad, Goa and more."],
-  ["2026", "Buy & sell", "Homes for sale join rentals on the same marketplace."],
-];
+import type { Member, Office, Story } from "@/lib/about-settings";
 
 const values = [
   { icon: ShieldCheck, t: "Verified, always", d: "Every listing is checked before it goes live." },
   { icon: Eye, t: "Radically transparent", d: "Real photos, real prices, no hidden fees." },
   { icon: HeartHandshake, t: "Fair to both sides", d: "Good homes for tenants, good tenants for owners." },
   { icon: Leaf, t: "Built to last", d: "Well-run buildings stay well-loved for years." },
-];
-
-type Member = { n: string; r: string; city: string; since: string; bio: string; focus: string[] };
-const team: Member[] = [
-  { n: "Zara Malik", r: "Co-founder & CEO", city: "Bengaluru", since: "2019", bio: "Ran a family rental business for a decade before starting Urban to fix broker-led renting.", focus: ["Strategy", "Partnerships", "Owner growth"] },
-  { n: "Nikhil Shah", r: "Co-founder & CTO", city: "Bengaluru", since: "2019", bio: "Built payments systems at two fintechs; now leads the marketplace and platform engineering.", focus: ["Platform", "Payments", "Security"] },
-  { n: "Priya Nair", r: "Head of Operations", city: "Pune", since: "2020", bio: "Oversees verification, field visits and move-ins across all 14 cities.", focus: ["Verification", "Field ops", "Quality"] },
-  { n: "Omar Siddiqui", r: "Head of Product", city: "Mumbai", since: "2021", bio: "Shapes the tenant portal and owner dashboard from hundreds of user interviews.", focus: ["Roadmap", "Research", "Portal"] },
-  { n: "Ritu Verma", r: "Owner Success", city: "Hyderabad", since: "2022", bio: "Helps owners go from first listing to fully occupied buildings.", focus: ["Onboarding", "Pricing", "Support"] },
-  { n: "Arjun Menon", r: "Design Lead", city: "Bengaluru", since: "2021", bio: "Leads the design system behind every screen owners and residents use.", focus: ["Design system", "UX", "Brand"] },
-  { n: "Leela Das", r: "Tenant Experience", city: "Pune", since: "2022", bio: "Makes sure repairs get fixed and residents feel heard after move-in.", focus: ["Resident care", "Repairs", "Feedback"] },
-  { n: "Kunal Bose", r: "Engineering", city: "Mumbai", since: "2023", bio: "Works on search, listings and the map that powers property discovery.", focus: ["Search", "Maps", "Performance"] },
-];
-
-type Office = { c: string; a: string; t: string; x: number; y: number; hours: string; phone: string; team: number };
-const offices: Office[] = [
-  { c: "Mumbai", a: "Powai, Hiranandani", t: "Regional", x: 24, y: 52, hours: "Mon–Sat · 10–7", phone: "+91 22 4000 2200", team: 34 },
-  { c: "Pune", a: "Koregaon Park, Lane 6", t: "Regional", x: 31, y: 58, hours: "Mon–Sat · 10–7", phone: "+91 20 4000 2200", team: 22 },
-  { c: "Hyderabad", a: "Gachibowli, Financial District", t: "Regional", x: 47, y: 62, hours: "Mon–Fri · 10–7", phone: "+91 40 4000 2200", team: 18 },
-  { c: "Bengaluru", a: "12 Residency Road", t: "HQ", x: 41, y: 79, hours: "Mon–Sat · 9–8", phone: "+91 80 4000 2200", team: 96 },
 ];
 
 const initials = (n: string) => n.split(" ").map((w) => w[0]).join("");
@@ -84,35 +58,52 @@ function ResidentMock() {
   );
 }
 
-export function AboutSections() {
+// Google map of one office. It follows the hovered pill after a short pause,
+// so moving the mouse across many pills does not load many maps.
+function OfficeMap({ office }: { office: Office }) {
+  const query = office.map || `${office.address}, ${office.city}`;
+  const [shown, setShown] = useState(query);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(query), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+  return <iframe key={shown} title="Office location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${encodeURIComponent(shown)}&z=14&output=embed`} className="absolute inset-0 h-full w-full border-0" />;
+}
+
+export function AboutSections({ story, team, offices, cities }: { story: Story; team: Member[]; offices: Office[]; cities: string }) {
   const [member, setMember] = useState<Member | null>(null);
-  const [office, setOffice] = useState<Office>(offices[3]!);
+  const [active, setActive] = useState(() => Math.max(0, offices.findIndex((o) => o.hq)));
+  const office = offices[active];
 
   return (
     <>
       <section className="mx-4 rounded-[2.5rem] bg-cream px-6 py-24">
         <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2">
           <div className="flex flex-col">
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">Our story</p>
-            <h2 className="mt-4 text-4xl font-bold md:text-5xl">From 12 flats to 14 cities.</h2>
-            <p className="mt-6 text-muted-foreground">We started Urban after one too many brokers, lost deposits and repair requests that went nowhere. The fix wasn't another listings site — it was giving owners, managers and tenants the same tools and the same information.</p>
-            <div className="relative mt-8 flex-1 overflow-hidden rounded-3xl">
-              <img src={images.p3} alt="One of our first buildings" loading="lazy" className="h-full min-h-56 w-full object-cover" />
-              <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-card/95 p-4 backdrop-blur-sm">
-                <Quote className="h-4 w-4 text-primary" />
-                <p className="mt-1 text-sm">"We wanted renting to feel like checking into a good hotel — clear, fair and looked after."</p>
-                <p className="mt-2 text-xs text-muted-foreground">Zara Malik, Co-founder</p>
-              </div>
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">{story.eyebrow}</p>
+            <h2 className="mt-4 text-4xl font-bold md:text-5xl">{story.heading}</h2>
+            <p className="mt-6 text-muted-foreground">{story.text}</p>
+            <div className="relative mt-8 min-h-56 flex-1 overflow-hidden rounded-3xl">
+              {story.image
+                ? <Image src={`/api/uploads/${story.image}`} alt={story.heading} fill sizes="(min-width: 768px) 560px, 100vw" className="object-cover" />
+                : <img src={images.p3} alt="One of our first buildings" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+              {story.quote && (
+                <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-card/95 p-4 backdrop-blur-sm">
+                  <Quote className="h-4 w-4 text-primary" />
+                  <p className="mt-1 text-sm">"{story.quote}"</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{story.quoteBy}</p>
+                </div>
+              )}
             </div>
             <div className="mt-4 grid grid-cols-3 gap-3">
-              {[["7 yrs", "Building Urban"], ["₹0", "Brokerage"], ["4.8★", "Resident rating"]].map(([v, l]) => (
-                <div key={l} className="rounded-2xl bg-card p-4"><p className="font-display text-xl font-bold text-primary">{v}</p><p className="text-xs text-muted-foreground">{l}</p></div>
+              {story.facts.filter((f) => f.value).map((f, i) => (
+                <div key={i} className="rounded-2xl bg-card p-4"><p className="font-display text-xl font-bold text-primary">{f.value}</p><p className="text-xs text-muted-foreground">{f.label}</p></div>
               ))}
             </div>
           </div>
           <ol className="relative space-y-4 border-l-2 border-primary/20 pl-8">
-            {timeline.map(([y, t, d]) => (
-              <li key={y} className="relative rounded-2xl bg-card/70 p-5 transition hover:bg-card">
+            {story.timeline.map(({ year: y, title: t, text: d }, i) => (
+              <li key={i} className="relative rounded-2xl bg-card/70 p-5 transition hover:bg-card">
                 <span className="absolute -left-[41px] top-6 h-4 w-4 rounded-full bg-primary ring-4 ring-cream" />
                 <p className="font-display text-sm font-semibold text-primary">{y}</p>
                 <p className="mt-1 font-display text-lg font-semibold">{t}</p>
@@ -145,42 +136,42 @@ export function AboutSections() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 pb-24">
+      {team.length > 0 && <section className="mx-auto max-w-6xl px-6 pb-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-4xl font-bold md:text-5xl">The team</h2>
           <Link href="/contact" className="flex items-center gap-2 text-sm font-medium text-primary">We're hiring <ArrowRight className="h-4 w-4" /></Link>
         </div>
         <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
           {team.map((m, i) => (
-            <button key={m.n} type="button" onClick={() => setMember(m)} className={`group cursor-pointer rounded-3xl bg-card p-5 text-left ring-1 ring-border hover:ring-primary/40 ${press}`}>
-              <div className={`grid aspect-square place-items-center rounded-2xl font-display text-4xl font-bold text-primary transition group-hover:scale-[1.02] ${["bg-mint", "bg-blush", "bg-cream"][i % 3]}`}>{initials(m.n)}</div>
-              <p className="mt-4 font-semibold">{m.n}</p>
-              <p className="text-xs text-muted-foreground">{m.r}</p>
+            <button key={i} type="button" onClick={() => setMember(m)} className={`group cursor-pointer rounded-3xl bg-card p-5 text-left ring-1 ring-border hover:ring-primary/40 ${press}`}>
+              <div className={`relative grid aspect-square place-items-center overflow-hidden rounded-2xl font-display text-4xl font-bold text-primary transition group-hover:scale-[1.02] ${["bg-mint", "bg-blush", "bg-cream"][i % 3]}`}>{m.photo ? <Image src={`/api/uploads/${m.photo}`} alt={m.name} fill sizes="(min-width: 768px) 250px, 50vw" className="object-cover" /> : initials(m.name)}</div>
+              <p className="mt-4 font-semibold">{m.name}</p>
+              <p className="text-xs text-muted-foreground">{m.role}</p>
               <p className="mt-3 flex items-center gap-1 text-xs font-medium text-primary opacity-70 transition group-hover:opacity-100">View profile <ArrowRight className="h-3 w-3" /></p>
             </button>
           ))}
         </div>
-      </section>
+      </section>}
 
       <Dialog open={!!member} onOpenChange={(o) => !o && setMember(null)}>
         <DialogContent className="max-w-md overflow-hidden rounded-3xl p-0">
           {member && (
             <>
               <div className="grid h-48 place-items-center bg-mint">
-                <div className="grid h-28 w-28 place-items-center rounded-full bg-card font-display text-4xl font-bold text-primary shadow-lg">{initials(member.n)}</div>
+                <div className="relative grid h-28 w-28 place-items-center overflow-hidden rounded-full bg-card font-display text-4xl font-bold text-primary shadow-lg">{member.photo ? <Image src={`/api/uploads/${member.photo}`} alt={member.name} fill sizes="112px" className="object-cover" /> : initials(member.name)}</div>
               </div>
               <div className="p-6">
-                <DialogTitle className="font-display text-2xl">{member.n}</DialogTitle>
-                <DialogDescription className="text-primary">{member.r}</DialogDescription>
+                <DialogTitle className="font-display text-2xl">{member.name}</DialogTitle>
+                <DialogDescription className="text-primary">{member.role}</DialogDescription>
                 <p className="mt-4 text-sm text-muted-foreground">{member.bio}</p>
                 <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                   <div className="rounded-2xl bg-secondary p-3"><p className="text-xs text-muted-foreground">Based in</p><p className="font-medium">{member.city}</p></div>
                   <div className="rounded-2xl bg-secondary p-3"><p className="text-xs text-muted-foreground">At Urban since</p><p className="font-medium">{member.since}</p></div>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">{member.focus.map((f) => <span key={f} className="rounded-full bg-primary/10 px-3 py-1 text-xs text-primary">{f}</span>)}</div>
+                <div className="mt-4 flex flex-wrap gap-2">{member.focus.split(",").map((f) => f.trim()).filter(Boolean).map((f) => <span key={f} className="rounded-full bg-primary/10 px-3 py-1 text-xs text-primary">{f}</span>)}</div>
                 <div className="mt-5 flex gap-2">
-                  <a href={`mailto:${member.n.split(" ")[0]!.toLowerCase()}@urban.example`} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"><Mail className="h-4 w-4" />Email</a>
-                  <span className="flex flex-1 items-center justify-center gap-2 rounded-full bg-secondary py-2.5 text-sm font-medium"><Linkedin className="h-4 w-4" />LinkedIn</span>
+                  {member.email && <a href={`mailto:${member.email}`} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"><Mail className="h-4 w-4" />Email</a>}
+                  {member.linkedin && <a href={member.linkedin} target="_blank" rel="noopener noreferrer" className="flex flex-1 items-center justify-center gap-2 rounded-full bg-secondary py-2.5 text-sm font-medium"><ExternalLink className="h-4 w-4" />LinkedIn</a>}
                 </div>
               </div>
             </>
@@ -188,46 +179,42 @@ export function AboutSections() {
         </DialogContent>
       </Dialog>
 
-      <section className="mx-4 rounded-[2.5rem] bg-mint px-6 py-24">
+      {office && <section className="mx-4 rounded-[2.5rem] bg-mint px-6 py-24">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div><p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">Where we are</p><h2 className="mt-3 text-4xl font-bold md:text-5xl">Our offices</h2></div>
-            <p className="max-w-sm text-sm text-muted-foreground">Four offices, field teams in 14 cities. Drop by for a coffee or book a visit with the local team.</p>
+            <p className="max-w-sm text-sm text-muted-foreground">{offices.length} {offices.length === 1 ? "office" : "offices"}, field teams in {cities} cities. Drop by for a coffee or book a visit with the local team.</p>
           </div>
           <div className="mt-10 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-card" data-testid="offices-map">
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-primary">
-                <defs><pattern id="dots" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="0.35" fill="currentColor" opacity="0.18" /></pattern></defs>
-                <rect width="100" height="100" fill="url(#dots)" />
-                <path d="M30 6 L48 4 L62 14 L78 20 L86 34 L72 42 L62 50 L56 64 L48 82 L42 94 L36 84 L28 66 L20 54 L14 40 L22 24 Z" fill="currentColor" opacity="0.08" stroke="currentColor" strokeOpacity="0.25" strokeWidth="0.4" />
-                {offices.map((o) => <line key={o.c} x1={offices[3]!.x} y1={offices[3]!.y} x2={o.x} y2={o.y} stroke="currentColor" strokeOpacity="0.3" strokeWidth="0.3" strokeDasharray="1 1" />)}
-              </svg>
-              {offices.map((o) => {
-                const on = o.c === office.c;
-                return (
-                  <button key={o.c} type="button" aria-label={`${o.c} office`} onMouseEnter={() => setOffice(o)} onClick={() => setOffice(o)} className="absolute -translate-x-1/2 -translate-y-full cursor-pointer" style={{ left: `${o.x}%`, top: `${o.y}%` }}>
-                    <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium shadow-md transition duration-300 ${on ? "scale-110 bg-primary text-primary-foreground" : "bg-card hover:scale-105"}`}><MapPin className="h-3 w-3" />{o.c}</span>
-                    {on && <span className="absolute left-1/2 top-full mt-1 h-3 w-3 -translate-x-1/2 animate-ping rounded-full bg-primary/50" />}
-                  </button>
-                );
-              })}
-              <div className="absolute bottom-4 left-4 rounded-2xl bg-card/95 px-4 py-3 text-xs shadow-sm backdrop-blur-sm"><p className="font-semibold">{office.c} {office.t === "HQ" && "· Headquarters"}</p><p className="text-muted-foreground">{office.a}</p></div>
+              <OfficeMap office={office} />
+              <div className="absolute inset-x-4 bottom-8 flex flex-wrap gap-2">
+                {offices.map((o, i) => {
+                  const on = i === active;
+                  return (
+                    <button key={i} type="button" aria-label={`${o.city} office`} onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} className="relative cursor-pointer">
+                      {on && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-ping rounded-full bg-primary/60" />}
+                      <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium shadow-md transition duration-300 ${on ? "scale-110 bg-primary text-primary-foreground" : "bg-card hover:scale-105"}`}><MapPin className="h-3 w-3" />{o.city}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div className="flex flex-col gap-3">
-              {offices.map((o) => {
-                const on = o.c === office.c;
+              {offices.map((o, i) => {
+                const on = i === active;
                 return (
-                  <button key={o.c} type="button" onMouseEnter={() => setOffice(o)} onClick={() => setOffice(o)} className={`cursor-pointer rounded-3xl p-5 text-left transition duration-300 ${on ? "bg-card shadow-[0_18px_40px_-24px_oklch(var(--primary)_/_0.5)] ring-1 ring-primary/40" : "bg-card/60 hover:bg-card"}`}>
+                  <button key={i} type="button" onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} className={`cursor-pointer rounded-3xl p-5 text-left transition duration-300 ${on ? "bg-card shadow-[0_18px_40px_-24px_oklch(var(--primary)_/_0.5)] ring-1 ring-primary/40" : "bg-card/60 hover:bg-card"}`}>
                     <div className="flex items-center justify-between gap-3">
-                      <p className="flex items-center gap-2 font-display text-lg font-semibold"><Building2 className="h-4 w-4 text-primary" />{o.c}</p>
-                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${o.t === "HQ" ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{o.t}</span>
+                      <p className="flex items-center gap-2 font-display text-lg font-semibold"><Building2 className="h-4 w-4 text-primary" />{o.city}</p>
+                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${o.hq ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{o.hq ? "HQ" : "Regional"}</span>
                     </div>
-                    <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{o.a}</p>
+                    <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{o.address}</p>
                     {on && (
                       <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
                         <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-primary" />{o.hours}</span>
                         <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5 text-primary" />{o.phone}</span>
-                        <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5 text-primary" />{o.team} people</span>
+                        <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5 text-primary" />{o.people} people</span>
                       </div>
                     )}
                   </button>
@@ -240,7 +227,7 @@ export function AboutSections() {
             <Link href="/platform" className={`rounded-full bg-card px-6 py-3 text-sm font-medium ${press}`}>For owners</Link>
           </div>
         </div>
-      </section>
+      </section>}
     </>
   );
 }

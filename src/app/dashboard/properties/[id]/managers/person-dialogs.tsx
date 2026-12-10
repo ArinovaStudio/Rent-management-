@@ -24,7 +24,7 @@ export type Person = {
 };
 export const KIND_LABEL: Record<PersonKind, string> = { owner: "Main owner", coOwner: "Co-owner", manager: "Manager" };
 
-function Shell({ title, subtitle, onClose, children, footer }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Shell({ title, subtitle, onClose, children, footer }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   useEffect(() => {

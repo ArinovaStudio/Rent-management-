@@ -29,7 +29,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 // One photo slot: shows the current photo (or says the built-in one is used), upload and "use default".
-function PhotoSlot({ label, value, onChange }: { label: string; value: string; onChange: (path: string) => void }) {
+export function PhotoSlot({ label, value, onChange, empty = "Built-in photo", clear = "Use default" }: { label: string; value: string; onChange: (path: string) => void; empty?: string; clear?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   async function pick(file?: File) {
@@ -45,14 +45,14 @@ function PhotoSlot({ label, value, onChange }: { label: string; value: string; o
   return (
     <div className="rounded-2xl bg-secondary/60 p-3">
       <div className="grid h-28 place-items-center overflow-hidden rounded-xl bg-background text-xs text-muted-foreground">
-        {value ? <img src={`/api/uploads/${value}`} alt="" className="h-full w-full object-cover" /> : "Built-in photo"}
+        {value ? <img src={`/api/uploads/${value}`} alt="" className="h-full w-full object-cover" /> : empty}
       </div>
       <p className="mt-2 text-sm font-medium">{label}</p>
       <div className="mt-2 flex gap-2">
         <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-xs font-medium">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}Upload
         </button>
-        {value && <button type="button" onClick={() => onChange("")} className="rounded-full bg-background px-3 py-1.5 text-xs font-medium">Use default</button>}
+        {value && <button type="button" onClick={() => onChange("")} className="rounded-full bg-background px-3 py-1.5 text-xs font-medium">{clear}</button>}
       </div>
       <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
     </div>

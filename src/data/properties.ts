@@ -1,6 +1,4 @@
-
-// Put the 5 photos in /public/site/ (hero.jpg, p1.jpg ... p4.jpg). Later these come from the database.
-export const images = { hero: "/site/hero.jpg", p1: "/site/p1.jpg", p2: "/site/p2.jpg", p3: "/site/p3.jpg", p4: "/site/p4.jpg" };
+export const images = { hero: "/site/building3.jpg", p1: "/site/flat1.jpg", p2: "/site/flat2.jpg", p3: "/site/flat3.jpg", p4: "/site/flat4.jpg" };
 
 export type PropertyType = "Apartment" | "PG" | "Villa" | "Building";
 
@@ -8,7 +6,7 @@ type BaseProperty = Omit<Property, keyof PropertyExtras>;
 
 export interface PropertyExtras {
   furnishing: "Furnished" | "Semi-furnished" | "Unfurnished" | ""; // "" = owner did not say
-  // deposit: number; // commented out: real deposit is per-allocation, not per-property
+  // deposit: number;
   floor: string;
   facing: string;
   builtYear: number;

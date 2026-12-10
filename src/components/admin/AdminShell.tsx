@@ -2,7 +2,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertCircle, Building2, Contact, Inbox, LayoutDashboard, LogOut, Mail, Megaphone, PanelLeft, ShieldCheck, UserCircle, HouseCog} from "lucide-react";
+import { AlertCircle, Building2, Contact, Inbox, LayoutDashboard, LogOut, Mail, Megaphone, PanelLeft, ShieldCheck, UserCircle, HouseCog, Info } from "lucide-react";
 import { propertiesBase } from "@/lib/routes";
 import QueuePopup from "./QueuePopup";
 import Toaster from "./Toaster";
@@ -47,7 +47,8 @@ const NAV: Item[] = [
   // { title: "Enquiries", url: "#", icon: Inbox, soon: true },
   // { title: "Contacts", url: "#", icon: Contact, soon: true },
   // { title: "Subscribers", url: "#", icon: Mail, soon: true },
-  { title: "Edit Home", url: "/admin/home", icon: HouseCog, superOnly: true}
+  { title: "Edit Home", url: "/admin/home", icon: HouseCog, superOnly: true },
+  { title: "Edit About", url: "/admin/about", icon: Info, superOnly: true }
 ];
 
 export function AdminShell({ role, name, children }: { role: string; name?: string; children: ReactNode }) {
