@@ -4,30 +4,30 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Mail, Phone, MapPin, CheckCircle2, Home, Building2, Handshake, Newspaper, Clock, MessageCircle, ArrowRight } from "lucide-react";
-import { MapIllo } from "@/components/site/Illustrations";
+import { OfficeMap } from "@/components/site/OfficeMap";
+import type { Office } from "@/lib/about-settings";
+import { hourRows } from "@/lib/support-hours";
+import type { ContactSettings, TopicId } from "@/lib/contact-settings";
 
-const topics = [
-  { id: "rent", icon: Home, t: "Rent or buy", d: "Viewings, applications and moving in.", email: "homes@urbanrealestate.in", sla: "Replies in ~2 hrs" },
-  { id: "owner", icon: Building2, t: "List a property", d: "Plans, onboarding and the owner platform.", email: "owners@urbanrealestate.in", sla: "Replies in ~4 hrs" },
-  { id: "partner", icon: Handshake, t: "Partnerships", d: "Builders, banks and service partners.", email: "partners@urbanrealestate.in", sla: "Replies in 1 day" },
-  { id: "press", icon: Newspaper, t: "Press", d: "Media enquiries and brand assets.", email: "press@urbanrealestate.in", sla: "Replies in 1 day" },
+const topics: { id: TopicId; icon: typeof Home; t: string; d: string }[] = [
+  { id: "rent", icon: Home, t: "Rent or buy", d: "Viewings, applications and moving in." },
+  { id: "owner", icon: Building2, t: "List a property", d: "Plans, onboarding and the owner platform." },
+  { id: "partner", icon: Handshake, t: "Partnerships", d: "Builders, banks and service partners." },
+  { id: "press", icon: Newspaper, t: "Press", d: "Media enquiries and brand assets." },
 ];
 
-const offices = [
-  { id: "blr", c: "Bengaluru", a: "12 Residency Road, 560025", ph: "+91 80 4000 1234", x: 30, y: 40 },
-  { id: "pune", c: "Pune", a: "Lane 6, Koregaon Park, 411001", ph: "+91 20 4000 1234", x: 60, y: 30 },
-  { id: "mum", c: "Mumbai", a: "Hiranandani, Powai, 400076", ph: "+91 22 4000 1234", x: 20, y: 72 },
-  { id: "hyd", c: "Hyderabad", a: "Financial District, 500032", ph: "+91 40 4000 1234", x: 75, y: 60 },
-];
+const budgets = ["Under ₹5,000", "₹5,000 – ₹10,000", "₹10,000 – ₹20,000", "₹20,000 – ₹35,000", "₹35,000 – ₹60,000", "Above ₹60,000"];
 
 const field = "w-full rounded-2xl border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring";
 
-export function ContactPage() {
-  const [topic, setTopic] = useState("rent");
-  const [office, setOffice] = useState("blr");
+export function ContactPage({ contact, offices }: { contact: ContactSettings; offices: Office[] }) {
+  const [topic, setTopic] = useState<TopicId>("rent");
+  const [active, setActive] = useState(() => Math.max(0, offices.findIndex((o) => o.hq)));
   const [sent, setSent] = useState(false);
   const t = topics.find((x) => x.id === topic) ?? topics[0]!;
-  const o = offices.find((x) => x.id === office) ?? offices[0]!;
+  const line = contact.lines[topic];
+  const hours = hourRows(contact.hours);
+  const office = offices[active];
   return (
     <>
       <section className="mx-auto max-w-6xl px-6 pt-36">
@@ -53,11 +53,11 @@ export function ContactPage() {
             <div className="py-16 text-center">
               <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
               <h2 className="mt-4 text-3xl font-bold">Thanks — we'll be in touch.</h2>
-              <p className="mt-2 text-muted-foreground">{t.sla}. A copy is on its way to your inbox.</p>
+              <p className="mt-2 text-muted-foreground">Our contact team will reply to your email. Check your inbox or spam folder in a while.</p>
               <button type="button" onClick={() => setSent(false)} className="mt-6 rounded-full bg-card px-5 py-2.5 text-sm font-medium">Send another</button>
             </div>
           ) : (
-            <form onSubmit={(e) => { e.preventDefault(); setSent(true); toast.success("Message sent", { description: "Our person will contact you soon." }); }} className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={(e) => { e.preventDefault(); setSent(true); toast.success("Message sent!", { description: "Our contact team will reply to your email. Check your inbox or spam folder in a while." }); }} className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">{t.t}</p><h2 className="mt-2 text-3xl font-bold">Send us a message</h2></div>
               <label className="space-y-2 text-sm font-medium">Full name<input required className={field} /></label>
               <label className="space-y-2 text-sm font-medium">Phone<input type="tel" className={field} /></label>
@@ -70,8 +70,8 @@ export function ContactPage() {
               )}
               {topic === "rent" && (
                 <>
-                  <label className="space-y-2 text-sm font-medium">City<select className={field}>{offices.map((x) => <option key={x.id}>{x.c}</option>)}<option>Goa</option></select></label>
-                  <label className="space-y-2 text-sm font-medium">Budget<select className={field}><option>Under ₹20k</option><option>₹20k – ₹50k</option><option>₹50k+</option><option>Buying</option></select></label>
+                  <label className="space-y-2 text-sm font-medium">City<input className={field} placeholder="e.g. Ratlam" maxLength={60} /></label>
+                  <label className="space-y-2 text-sm font-medium">Monthly rent budget<select className={field}>{budgets.map((b) => <option key={b}>{b}</option>)}</select></label>
                 </>
               )}
               <label className="space-y-2 text-sm font-medium sm:col-span-2">Message<textarea required rows={5} className={field} /></label>
@@ -82,14 +82,16 @@ export function ContactPage() {
         <aside className="space-y-4 lg:col-span-4">
           <div className="rounded-3xl bg-card p-6 ring-1 ring-border">
             <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Direct line</p>
-            <a href={`mailto:${t.email}`} className="mt-3 flex items-center gap-3 font-medium"><Mail className="h-4 w-4 text-primary" />{t.email}</a>
-            <a href="tel:+918040001234" className="mt-3 flex items-center gap-3 font-medium"><Phone className="h-4 w-4 text-primary" />+91 80 4000 1234</a>
-            <p className="mt-3 flex items-center gap-3 text-sm text-muted-foreground"><Clock className="h-4 w-4 text-primary" />{t.sla}</p>
+            {line.email && <a href={`mailto:${line.email}`} className="mt-3 flex items-center gap-3 break-all font-medium"><Mail className="h-4 w-4 shrink-0 text-primary" />{line.email}</a>}
+            {contact.phone && <a href={`tel:${contact.phone.replace(/[^+\d]/g, "")}`} className="mt-3 flex items-center gap-3 font-medium"><Phone className="h-4 w-4 text-primary" />{contact.phone}</a>}
+            {line.reply && <p className="mt-3 flex items-center gap-3 text-sm text-muted-foreground"><Clock className="h-4 w-4 text-primary" />{line.reply}</p>}
           </div>
-          <div className="rounded-3xl bg-mint p-6">
-            <p className="font-semibold">Support hours</p>
-            {[["Mon – Fri", "9 AM – 8 PM"], ["Saturday", "10 AM – 6 PM"], ["Sunday", "Emergencies only"]].map(([d, h]) => <div key={d} className="mt-3 flex justify-between text-sm"><span className="text-muted-foreground">{d}</span><span className="font-medium">{h}</span></div>)}
-          </div>
+          {hours.length > 0 && (
+            <div className="rounded-3xl bg-mint p-6">
+              <p className="font-semibold">Support hours</p>
+              {hours.map((h, i) => <div key={i} className="mt-3 flex justify-between gap-3 text-sm"><span className="text-muted-foreground">{h.day}</span><span className="font-medium">{h.time}</span></div>)}
+            </div>
+          )}
           <div className="rounded-3xl bg-blush p-6">
             <MessageCircle className="h-5 w-5 text-primary" />
             <p className="mt-4 font-semibold">Already a tenant?</p>
@@ -98,24 +100,33 @@ export function ContactPage() {
         </aside>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <h2 className="text-4xl font-bold md:text-5xl">Visit an office</h2>
-        <div className="mt-10 grid gap-4 lg:grid-cols-12">
-          <div className="flex flex-col gap-3 lg:col-span-5">
-            {offices.map((x) => (
-              <button key={x.id} type="button" onClick={() => setOffice(x.id)} className={`flex w-full flex-1 cursor-pointer items-center gap-4 rounded-3xl p-5 text-left transition-colors ${office === x.id ? "bg-primary text-primary-foreground" : "bg-card ring-1 ring-border"}`}>
-                <MapPin className="h-5 w-5 shrink-0" />
-                <div className="min-w-0 flex-1"><p className="font-display text-lg font-semibold">{x.c}</p><p className={`truncate text-sm ${office === x.id ? "opacity-80" : "text-muted-foreground"}`}>{x.a}</p></div>
-                <span className="hidden text-sm sm:block">{x.ph}</span>
-              </button>
-            ))}
+      {office && (
+        <section className="mx-auto max-w-6xl px-6 py-24">
+          <h2 className="text-4xl font-bold md:text-5xl">Visit an office</h2>
+          <div className="mt-10 grid gap-4 lg:grid-cols-12">
+            <div className="flex flex-col gap-3 lg:col-span-5">
+              {offices.map((x, i) => (
+                <button key={i} type="button" onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} className={`flex w-full flex-1 cursor-pointer items-center gap-4 rounded-3xl p-5 text-left transition-colors ${active === i ? "bg-primary text-primary-foreground" : "bg-card ring-1 ring-border"}`}>
+                  <MapPin className="h-5 w-5 shrink-0" />
+                  <div className="min-w-0 flex-1"><p className="font-display text-lg font-semibold">{x.city}</p><p className={`truncate text-sm ${active === i ? "opacity-80" : "text-muted-foreground"}`}>{x.address}</p></div>
+                  <span className="text-sm">{x.phone}</span>
+                </button>
+              ))}
+            </div>
+            <div className="relative h-80 overflow-hidden rounded-[2rem] bg-card ring-1 ring-border lg:col-span-7 lg:h-full lg:min-h-[420px]">
+              <OfficeMap office={office} />
+              <div className="absolute inset-x-4 bottom-8 flex flex-wrap gap-2">
+                {offices.map((x, i) => (
+                  <button key={i} type="button" onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} className="relative cursor-pointer">
+                    {active === i && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-ping rounded-full bg-primary/60" />}
+                    <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium shadow-md transition duration-300 ${active === i ? "scale-110 bg-primary text-primary-foreground" : "bg-card hover:scale-105"}`}><MapPin className="h-3 w-3" />{x.city}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <div className="relative h-80 overflow-hidden rounded-[2rem] bg-card ring-1 ring-border lg:col-span-7 lg:h-full lg:min-h-[420px]">
-            <MapIllo className="absolute inset-0 h-full w-full" active={office} pins={offices.map((x) => ({ id: x.id, x: x.x, y: x.y, label: x.c }))} />
-            <div className="absolute bottom-4 right-4 rounded-2xl bg-card p-4 shadow-soft"><p className="font-semibold">{o.c}</p><p className="text-xs text-muted-foreground">{o.a}</p></div>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="mx-auto max-w-6xl px-6 pb-24 pt-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">

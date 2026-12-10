@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ShieldCheck, Eye, HeartHandshake, Leaf, MapPin, ArrowRight, Search, Wrench, CreditCard, Clock, Phone, Mail, ExternalLink, Building2, Users, Quote } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { images } from "@/data/properties";
+import { OfficeMap } from "@/components/site/OfficeMap";
+import { shortHourRows } from "@/lib/support-hours";
 import type { Member, Office, Story } from "@/lib/about-settings";
 
 const values = [
@@ -56,18 +58,6 @@ function ResidentMock() {
       })}
     </div>
   );
-}
-
-// Google map of one office. It follows the hovered pill after a short pause,
-// so moving the mouse across many pills does not load many maps.
-function OfficeMap({ office }: { office: Office }) {
-  const query = office.map || `${office.address}, ${office.city}`;
-  const [shown, setShown] = useState(query);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(query), 300);
-    return () => clearTimeout(timer);
-  }, [query]);
-  return <iframe key={shown} title="Office location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${encodeURIComponent(shown)}&z=14&output=embed`} className="absolute inset-0 h-full w-full border-0" />;
 }
 
 export function AboutSections({ story, team, offices, cities }: { story: Story; team: Member[]; offices: Office[]; cities: string }) {
@@ -211,10 +201,10 @@ export function AboutSections({ story, team, offices, cities }: { story: Story; 
                     </div>
                     <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{o.address}</p>
                     {on && (
-                      <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                        <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-primary" />{o.hours}</span>
+                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
                         <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5 text-primary" />{o.phone}</span>
                         <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5 text-primary" />{o.people} people</span>
+                        <span className="flex w-full gap-1"><Clock className="h-3.5 w-3.5 shrink-0 text-primary" /><span className="flex-1 space-y-1">{shortHourRows(o.hours).map((h, n) => <span key={n} className="flex justify-between gap-3"><span className="text-muted-foreground">{h.day}</span><span>{h.time}</span></span>)}</span></span>
                       </div>
                     )}
                   </button>

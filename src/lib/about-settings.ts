@@ -1,3 +1,5 @@
+import { OFFICE_HOURS, normalizeOfficeHours, type SupportHours } from "./support-hours";
+
 export const ABOUT_KEY = "about";
 
 export type Member = { name: string; role: string; city: string; since: string; bio: string; focus: string; email: string; linkedin: string; photo: string };
@@ -6,7 +8,7 @@ export type Story = {
   facts: { value: string; label: string }[];
   timeline: { year: string; title: string; text: string }[];
 };
-export type Office = { city: string; address: string; hq: boolean; hours: string; phone: string; people: number; map: string };
+export type Office = { city: string; address: string; hq: boolean; hours: SupportHours; phone: string; people: number; map: string };
 export const STAT_KEYS = ["homes", "owners", "residents", "cities"] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 export type Stat = { label: string; value: string }; // value "" = live count from the database
@@ -15,8 +17,9 @@ export type AboutSettings = { story: Story; team: Member[]; offices: Office[]; s
 const STAT_LABEL: Record<StatKey, string> = { homes: "Homes listed", owners: "Owners", residents: "Residents", cities: "Cities" };
 
 const member = (name: string, role: string, city: string, since: string, bio: string, focus: string): Member => ({ name, role, city, since, bio, focus, email: "", linkedin: "", photo: "" });
-const office = (city: string, address: string, hq: boolean, hours: string, phone: string, people: number): Office => ({ city, address, hq, hours, phone, people, map: "" });
+const office = (city: string, address: string, hq: boolean, hours: SupportHours, phone: string, people: number): Office => ({ city, address, hq, hours, phone, people, map: "" });
 
+// Shown until the Super Admin saves the page for the first time.
 const DEFAULT_TEAM = [
   member("Zara Malik", "Co-founder & CEO", "Bengaluru", "2019", "Ran a family rental business for a decade before starting Urban to fix broker-led renting.", "Strategy, Partnerships, Owner growth"),
   member("Nikhil Shah", "Co-founder & CTO", "Bengaluru", "2019", "Built payments systems at two fintechs; now leads the marketplace and platform engineering.", "Platform, Payments, Security"),
@@ -27,12 +30,11 @@ const DEFAULT_TEAM = [
   member("Leela Das", "Tenant Experience", "Pune", "2022", "Makes sure repairs get fixed and residents feel heard after move-in.", "Resident care, Repairs, Feedback"),
   member("Kunal Bose", "Engineering", "Mumbai", "2023", "Works on search, listings and the map that powers property discovery.", "Search, Maps, Performance"),
 ];
-
 const DEFAULT_OFFICES = [
-  office("Mumbai", "Powai, Hiranandani", false, "Mon–Sat · 10–7", "+91 22 4000 2200", 34),
-  office("Pune", "Koregaon Park, Lane 6", false, "Mon–Sat · 10–7", "+91 20 4000 2200", 22),
-  office("Hyderabad", "Gachibowli, Financial District", false, "Mon–Fri · 10–7", "+91 40 4000 2200", 18),
-  office("Bengaluru", "12 Residency Road", true, "Mon–Sat · 9–8", "+91 80 4000 2200", 96),
+  office("Mumbai", "Powai, Hiranandani", false, OFFICE_HOURS, "+91 22 4000 2200", 34),
+  office("Pune", "Koregaon Park, Lane 6", false, OFFICE_HOURS, "+91 20 4000 2200", 22),
+  office("Hyderabad", "Gachibowli, Financial District", false, OFFICE_HOURS, "+91 40 4000 2200", 18),
+  office("Bengaluru", "12 Residency Road", true, OFFICE_HOURS, "+91 80 4000 2200", 96),
 ];
 
 const DEFAULT_STORY: Story = {
@@ -71,6 +73,7 @@ function normalizeStory(raw: unknown): Story {
 
 export const usedPhotos = (a: AboutSettings) => [a.story.image, ...a.team.map((m) => m.photo)].filter(Boolean);
 
+// Cleans whatever is in the database (or sent by the editor). Rows without a name / city are dropped.
 export function normalizeAbout(raw: unknown): AboutSettings {
   const r = obj(raw), stats = obj(r.stats);
   const team = Array.isArray(r.team) ? r.team : DEFAULT_TEAM;
@@ -84,7 +87,7 @@ export function normalizeAbout(raw: unknown): AboutSettings {
       photo: img(m.photo),
     })).filter((m) => m.name),
     offices: offices.slice(0, 12).map(obj).map((o) => ({
-      city: str(o.city, 40), address: str(o.address, 160), hq: o.hq === true, hours: str(o.hours, 40),
+      city: str(o.city, 40), address: str(o.address, 160), hq: o.hq === true, hours: normalizeOfficeHours(o.hours),
       phone: str(o.phone, 30), people: Math.max(0, Math.round(Number(o.people) || 0)), map: str(o.map, 160),
     })).filter((o) => o.city),
     stats: Object.fromEntries(STAT_KEYS.map((k) => [k, { label: str(obj(stats[k]).label, 30) || STAT_LABEL[k], value: str(obj(stats[k]).value, 12) }])) as AboutSettings["stats"],

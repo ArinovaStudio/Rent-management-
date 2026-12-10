@@ -48,7 +48,8 @@ const NAV: Item[] = [
   // { title: "Contacts", url: "#", icon: Contact, soon: true },
   // { title: "Subscribers", url: "#", icon: Mail, soon: true },
   { title: "Edit Home", url: "/admin/home", icon: HouseCog, superOnly: true },
-  { title: "Edit About", url: "/admin/about", icon: Info, superOnly: true }
+  { title: "Edit About", url: "/admin/about", icon: Info, superOnly: true },
+  { title: "Edit Contact", url: "/admin/contact", icon: Contact, superOnly: true }
 ];
 
 export function AdminShell({ role, name, children }: { role: string; name?: string; children: ReactNode }) {

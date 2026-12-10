@@ -5,18 +5,16 @@ import { toast } from "@/lib/toast";
 import { Panel } from "@/components/admin/AdminShell";
 import { PhotoSlot } from "../home/home-editor";
 import { TeamEditor } from "./team-editor";
+import { PHONE_ERROR, validPhone } from "@/lib/phone";
+import { hoursError } from "@/lib/support-hours";
+import { OfficesEditor } from "./offices-editor";
 import { STAT_KEYS, type AboutSettings, type Office, type Story } from "@/lib/about-settings";
 
 const input = "w-full rounded-2xl bg-secondary px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30";
 const pill = "rounded-full px-4 py-2 text-sm font-medium";
 
-// [key, label, example]
-const OFFICE_FIELDS = [["city", "City *", "Pune"], ["address", "Address", "Koregaon Park, Lane 6"], ["hours", "Hours", "Mon–Sat · 10–7"], ["phone", "Phone", "+91 20 4000 2200"], ["people", "People", "22"], ["map", "Map location (optional)", "18.5362,73.8940 or place name"]] as const;
-
 const STORY_FIELDS = [["eyebrow", "Small heading"], ["heading", "Main heading"], ["text", "Story text"], ["quote", "Quote on the photo (empty = hidden)"], ["quoteBy", "Quote by"]] as const;
 const TIMELINE_FIELDS = [["year", "Year"], ["title", "Title"], ["text", "Text"]] as const;
-
-const newOffice: Office = { city: "", address: "", hq: false, hours: "", phone: "", people: 0, map: "" };
 
 export function AboutEditor({ initial }: { initial: AboutSettings }) {
   const [s, setS] = useState(initial);
@@ -38,6 +36,9 @@ export function AboutEditor({ initial }: { initial: AboutSettings }) {
 
   async function save() {
     if (s.offices.some((o) => !o.city.trim())) return toast("Fill every office city, or delete the empty card.", "error");
+    if (!s.offices.every((o) => validPhone(o.phone))) return toast(PHONE_ERROR, "error");
+    const badTime = s.offices.map((o) => hoursError(o.hours)).find(Boolean);
+    if (badTime) return toast(badTime, "error");
     setSaving(true);
     const next = await send(s, "About page updated.");
     setSaving(false);
@@ -54,7 +55,6 @@ export function AboutEditor({ initial }: { initial: AboutSettings }) {
   // Uses the latest state, because a photo upload can finish after other typing.
   const setPhoto = (change: (p: AboutSettings) => AboutSettings) => { setS(change); setDirty(true); };
   const editStory = (patch: Partial<Story>) => set({ story: { ...s.story, ...patch } });
-  const editOffice = (i: number, patch: Partial<Office>) => set({ offices: s.offices.map((o, n) => (n === i ? { ...o, ...patch } : o)) });
 
   return (
     <div className="space-y-5 pb-6">
@@ -97,25 +97,7 @@ export function AboutEditor({ initial }: { initial: AboutSettings }) {
 
       {tab === "team" && <TeamEditor team={s.team} onSave={saveTeam} />}
 
-      {tab === "offices" && (
-        <>
-          {s.offices.map((o, i) => (
-            <Panel key={i} className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-medium">{o.city || "New office"}</h2>
-                <button type="button" onClick={() => { if (confirm("Delete this office?")) set({ offices: s.offices.filter((_, n) => n !== i) }); }} className="flex items-center gap-1 text-sm text-rose-700"><Trash2 className="h-4 w-4" />Delete</button>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                {OFFICE_FIELDS.map(([k, label, ph]) => (
-                  <label key={k} className="block text-sm font-medium">{label}<input type={k === "people" ? "number" : "text"} min={0} className={`${input} mt-1.5 font-normal`} placeholder={ph} value={o[k]} onChange={(e) => editOffice(i, { [k]: k === "people" ? Number(e.target.value) : e.target.value })} /></label>
-                ))}
-              </div>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={o.hq} onChange={(e) => set({ offices: s.offices.map((x, n) => ({ ...x, hq: n === i && e.target.checked })) })} />Headquarters</label>
-            </Panel>
-          ))}
-          <button type="button" onClick={() => set({ offices: [...s.offices, newOffice] })} className={`${pill} flex items-center gap-2 bg-background`}><Plus className="h-4 w-4" />Add office</button>
-        </>
-      )}
+      {tab === "offices" && <OfficesEditor offices={s.offices} onChange={(offices) => set({ offices })} />}
 
       {tab === "stats" && (
         <Panel className="space-y-3">
