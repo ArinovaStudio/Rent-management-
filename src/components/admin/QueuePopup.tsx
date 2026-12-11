@@ -7,7 +7,8 @@ import { authFetch } from "@/lib/fetch-auth";
 
 type Issue = { id: string; title: string; priority: string; status: string; place: string; createdAt: string };
 type ReviewItem = { id: string; kind: "PROPERTY" | "KYC"; title: string; subtitle: string; status: string; href: string };
-type Data = { issues: { total: number; items: Issue[] }; review: { total: number; items: ReviewItem[] } };
+type InboxItem = { id: string; kind: "VISIT" | "INQUIRY"; title: string; subtitle: string; unread: boolean; createdAt: string; href: string };
+type Data = { issues: { total: number; items: Issue[] }; review: { total: number; items: ReviewItem[] }; inbox: { total: number; items: InboxItem[] } };
 
 // Kept in the browser between page changes. The bell is part of every page, so without this it would
 // ask the server again on every single click. It only ever fills in the browser (never on the server).
@@ -16,6 +17,11 @@ const FRESH_MS = 30_000;     // moving between pages: reuse what we have if it i
 const OPEN_FRESH_MS = 10_000; // opening the bell: refresh sooner, the person is looking right now
 
 const pretty = (s: string) => s.replace(/_/g, " ").toLowerCase();
+// Colour code for the Inbox tab: visits are blue, enquiries are amber
+const INBOX_STYLE: Record<InboxItem["kind"], { tag: string; label: string; bar: string }> = {
+  VISIT: { tag: "bg-sky-100 text-sky-700", label: "Visit", bar: "border-sky-400" },
+  INQUIRY: { tag: "bg-amber-100 text-amber-700", label: "Inquiry", bar: "border-amber-400" },
+};
 const PRIORITY_STYLE: Record<string, string> = {
   URGENT: "bg-destructive text-white",
   HIGH: "bg-destructive/10 text-destructive",
@@ -25,11 +31,12 @@ const PRIORITY_STYLE: Record<string, string> = {
 
 export default function QueuePopup({ role }: { role: string }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"issues" | "review">("issues");
+  const [tab, setTab] = useState<"issues" | "review" | "inbox">("issues");
   const [data, setData] = useState<Data | null>(() => (typeof window !== "undefined" && cached ? cached.data : null));
   const [error, setError] = useState(false);
   const inFlight = useRef(false);
   const showReview = role !== "PROPERTY_MANAGER";
+  const showInbox = role !== "SUPER_ADMIN";
 
   const load = useCallback(async () => {
     if (inFlight.current) return;
@@ -66,7 +73,7 @@ export default function QueuePopup({ role }: { role: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const count = (data?.issues.total ?? 0) + (showReview ? data?.review.total ?? 0 : 0);
+  const count = (data?.issues.total ?? 0) + (showReview ? data?.review.total ?? 0 : 0) + (showInbox ? data?.inbox?.total ?? 0 : 0);
 
   return (
     <>
@@ -88,6 +95,9 @@ export default function QueuePopup({ role }: { role: string }) {
 
               <div className="mb-4 flex gap-2">
                 <button type="button" onClick={() => setTab("issues")} className={`rounded-full px-4 py-1.5 text-sm ${tab === "issues" ? "bg-primary text-primary-foreground" : "bg-cream"}`}>Issues ({data?.issues.total ?? 0})</button>
+                {showInbox && (
+                  <button type="button" onClick={() => setTab("inbox")} className={`rounded-full px-4 py-1.5 text-sm ${tab === "inbox" ? "bg-primary text-primary-foreground" : "bg-cream"}`}>Inbox ({data?.inbox?.total ?? 0})</button>
+                )}
                 {showReview && (
                   <button type="button" onClick={() => setTab("review")} className={`rounded-full px-4 py-1.5 text-sm ${tab === "review" ? "bg-primary text-primary-foreground" : "bg-cream"}`}>Review queue ({data?.review.total ?? 0})</button>
                 )}
@@ -111,6 +121,23 @@ export default function QueuePopup({ role }: { role: string }) {
                       ))
                 )}
 
+                {data && tab === "inbox" && showInbox && (
+                  !data.inbox?.items.length
+                    ? <p className="text-sm text-muted-foreground">No messages yet.</p>
+                    : data.inbox.items.map((m) => {
+                        const s = INBOX_STYLE[m.kind];
+                        return (
+                          <Link key={`${m.kind}-${m.id}`} href={m.href} onClick={() => setOpen(false)} className={`block rounded-2xl border-l-4 bg-cream/60 p-3 hover:bg-cream ${s.bar}`}>
+                            <div className="flex items-start justify-between gap-2">
+                              <p className={`flex items-center gap-2 ${m.unread ? "font-semibold" : "font-medium"}`}>{m.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}{m.title}</p>
+                              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${s.tag}`}>{s.label}</span>
+                            </div>
+                            <p className="text-xs text-muted-foreground">{m.subtitle} · {new Date(m.createdAt).toLocaleDateString("en-IN")}</p>
+                          </Link>
+                        );
+                      })
+                )}
+
                 {data && tab === "review" && showReview && (
                   data.review.items.length === 0
                     ? <p className="text-sm text-muted-foreground">Nothing waiting for review.</p>
@@ -128,6 +155,7 @@ export default function QueuePopup({ role }: { role: string }) {
 
               <div className="mt-4 flex flex-wrap gap-4 text-sm">
                 <Link href="/dashboard/issues" onClick={() => setOpen(false)} className="text-primary underline">All issues</Link>
+                {showInbox && <Link href="/dashboard/inbox" onClick={() => setOpen(false)} className="text-primary underline">Open inbox</Link>}
                 {role === "SUPER_ADMIN" && (
                   <>
                     {/* <Link href="/admin/approvals" onClick={() => setOpen(false)} className="text-primary underline">Property approvals</Link> */}

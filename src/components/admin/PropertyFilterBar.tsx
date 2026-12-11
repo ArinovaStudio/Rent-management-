@@ -13,6 +13,8 @@ export type FilterGroup = {
   defaultValue?: string;
 };
 
+export type SortConfig = { key: string; defaultValue: string; options: { value: string; label: string }[] };
+
 const ALL = "all";
 
 function splitVals(raw: string): string[] {
@@ -24,7 +26,7 @@ function splitVals(raw: string): string[] {
 // - The whole bar is sticky under the top header, so it stays reachable while scrolling.
 // State lives in the URL (?q=..&status=..), so the server page does the work and links stay shareable.
 // Chips within a group are multi-select (comma-separated in the URL).
-export default function PropertyFilterBar({ groups, placeholder = "Search property by name" }: { groups: FilterGroup[]; placeholder?: string }) {
+export default function PropertyFilterBar({ groups, placeholder = "Search property by name", sort }: { groups: FilterGroup[]; placeholder?: string; sort?: SortConfig }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -111,6 +113,14 @@ export default function PropertyFilterBar({ groups, placeholder = "Search proper
     }
   }
 
+  function applySort(value: string) {
+    if (!sort) return;
+    const p = new URLSearchParams(sp.toString());
+    if (value === sort.defaultValue) p.delete(sort.key); else p.set(sort.key, value);
+    const s = p.toString();
+    start(() => router.push(s ? `${path}?${s}` : path));
+  }
+
   function clearAll() {
     const reset = Object.fromEntries(groups.map((g) => [g.key, g.defaultValue ?? ""]));
     setQ("");
@@ -178,6 +188,11 @@ export default function PropertyFilterBar({ groups, placeholder = "Search proper
           >
             <SlidersHorizontal className="h-4 w-4" />Filter{activeCount > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{activeCount}</span>}
           </button>
+          {sort && (
+            <select aria-label="Sort" value={sp.get(sort.key) ?? sort.defaultValue} onChange={(e) => applySort(e.target.value)} className="rounded-full bg-background px-4 py-3 text-sm outline-none ring-1 ring-black/10 focus:ring-primary">
+              {sort.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          )}
           {anyApplied && (
             <button type="button" onClick={clearAll} className="flex items-center gap-1 rounded-full px-3 py-3 text-sm text-muted-foreground hover:text-foreground">
               <X className="h-4 w-4" />Clear

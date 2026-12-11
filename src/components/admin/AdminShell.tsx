@@ -37,6 +37,7 @@ type Item = { title: string; url: string; icon: typeof Inbox; superOnly?: boolea
 const NAV: Item[] = [
   { title: "Dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
   { title: "Properties", url: "/dashboard/properties", icon: Building2 },
+  { title: "Inbox", url: "/dashboard/inbox", icon: Inbox, hideFor: ["SUPER_ADMIN"] },
   // My requests switched off (KYC status is on the Profile page). Uncomment to bring it back.
   // { title: "My requests", url: "/dashboard/requests", icon: Inbox, hideFor: ["SUPER_ADMIN", "PROPERTY_MANAGER"] },
   { title: "Issues", url: "/dashboard/issues", icon: AlertCircle },

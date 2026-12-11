@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/current-user";
 import { getVerificationStatus } from "@/lib/owner-status";
 import { issueScope } from "@/lib/issues";
+import { inboxPropertyWhere } from "@/lib/inbox";
 
 const RANK = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
 const OPEN: IssueStatus[] = ["OPEN", "IN_PROGRESS"];
@@ -17,9 +18,9 @@ export async function GET() {
 
   // Issues and the review queue don't depend on each other, so they all run at the same time.
   // Before: issues first, then the review queries one step later. Now: one round trip for everything.
-  const [issueData, review] = await Promise.all([loadIssues(me), loadReview(me)]);
+  const [issueData, review, inbox] = await Promise.all([loadIssues(me), loadReview(me), loadInbox(me)]);
 
-  return NextResponse.json({ issues: issueData, review });
+  return NextResponse.json({ issues: issueData, review, inbox });
 }
 
 type Me = { id: string; role: string };
@@ -48,6 +49,25 @@ async function loadIssues(me: Me) {
       createdAt: i.createdAt,
     }));
   return { total, items };
+}
+
+async function loadInbox(me: Me) {
+  if (me.role === "SUPER_ADMIN") return { total: 0, items: [] };
+  const where = { property: inboxPropertyWhere(me) };
+  const [total, rows] = await Promise.all([
+    prisma.visitRequest.count({ where: { ...where, readAt: null } }),
+    prisma.visitRequest.findMany({
+      where, orderBy: { createdAt: "desc" }, take: 8,
+      select: { id: true, name: true, ticket: true, createdAt: true, readAt: true, property: { select: { name: true } } },
+    }),
+  ]);
+  return {
+    total,
+    items: rows.map((v) => ({
+      id: v.id, kind: "VISIT" as const, title: v.name, subtitle: `${v.property.name} · ${v.ticket}`,
+      unread: !v.readAt, createdAt: v.createdAt.toISOString(), href: "/dashboard/inbox?tab=visits",
+    })),
+  };
 }
 
 async function loadReview(me: Me): Promise<{ total: number; items: Item[] }> {

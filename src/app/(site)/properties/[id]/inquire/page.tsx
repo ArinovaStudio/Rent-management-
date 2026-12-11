@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: p ? `Enquire about ${p.name} — Urban Real Estate` : "Enquire — Urban Real Estate",
     description: "Send an enquiry and a property manager will call you back within one working day.",
-    openGraph: { title: "Enquire — Urban Real Estate", description: "Book a viewing for this property.", type: "website" },
+    openGraph: { title: "Enquire — Urban Real Estate", description: "Send an enquiry about this property.", type: "website" },
     ...(p ? {} : { robots: { index: false } }),
   };
 }

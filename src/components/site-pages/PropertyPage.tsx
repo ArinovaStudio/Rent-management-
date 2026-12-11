@@ -191,24 +191,19 @@ export function PropertyPage({ p, similar }: { p: PropertyDetail; similar: Prope
                 <iframe src={p.mapEmbed} title={`Map of ${p.name}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen className="h-full w-full border-0" />
                 {p.mapHref && <a href={p.mapHref} target="_blank" rel="noopener noreferrer" className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-soft transition-transform hover:-translate-y-0.5"><MapPin className="h-3.5 w-3.5" />Open in Google Maps</a>}
               </div>
-              
               {p.nearby.length > 0 && (
-                <div className="space-y-3 md:col-span-2">
-                  <p className="text-sm font-medium text-muted-foreground">Nearby Locations</p>
-                  <ul className="space-y-2">
-                    {p.nearby.map((n) => (
-                      <li key={n.name} className="flex items-center gap-3 rounded-2xl bg-card p-3 ring-1 ring-border">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-cream"><MapPin className="h-4 w-4 text-primary" /></span>
-                        <p className="min-w-0 flex-1 truncate text-sm font-medium">{n.name}</p>
-                        {n.distance && <span className="text-sm font-semibold">{n.distance}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <ul className="space-y-2 md:col-span-2">
+                  {p.nearby.map((n) => (
+                    <li key={n.name} className="flex items-center gap-3 rounded-2xl bg-card p-3 ring-1 ring-border">
+                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-cream"><MapPin className="h-4 w-4 text-primary" /></span>
+                      <p className="min-w-0 flex-1 truncate text-sm font-medium">{n.name}</p>
+                      {n.distance && <span className="text-sm font-semibold">{n.distance}</span>}
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </section>
-
           <section><PropertyFaq /></section>
         </div>
 
@@ -241,7 +236,8 @@ function CostBreakdown({ p }: { p: PropertyDetail }) {
 }
 
 function Sidebar({ p }: { p: PropertyDetail }) {
-  const [days, setDays] = useState<string[]>([]);
+  // day = the chosen date as YYYY-MM-DD, label = what the button shows (e.g. "Mon 14")
+  const [days, setDays] = useState<{ label: string; iso: string }[]>([]);
   const [day, setDay] = useState("");
   const [unit, setUnit] = useState(p.unitTypes[0]?.name ?? "");
   // The days come from the visitor's own clock after the page loads, so server and browser never disagree.
@@ -249,13 +245,15 @@ function Sidebar({ p }: { p: PropertyDetail }) {
     const list = Array.from({ length: 6 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() + i + 1);
-      return `${d.toLocaleDateString("en-US", { weekday: "short" })} ${d.getDate()}`;
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return { label: `${d.toLocaleDateString("en-US", { weekday: "short" })} ${d.getDate()}`, iso };
     });
     setDays(list);
-    setDay(list[0] ?? "");
+    setDay(list[0]?.iso ?? "");
   }, []);
-  const qs = new URLSearchParams({ ...(unit ? { unit } : {}), ...(day ? { day } : {}) }).toString();
-  const inquire = `/properties/${p.id}/inquire${qs ? `?${qs}` : ""}`;
+  const qs = new URLSearchParams({ ...(unit ? { unit } : {}), ...(day ? { date: day } : {}) }).toString();
+  const schedule = `/properties/${p.id}/schedule${qs ? `?${qs}` : ""}`;
+  const inquire = `/properties/${p.id}/inquire`;
   const tiles = [
     ...(p.unitTypes.length ? [[p.type === "Building" || p.type === "PG" ? `${p.available}/${p.units}` : p.available > 0 ? "Yes" : "No", p.type === "PG" ? "beds free" : p.type === "Building" ? "units free" : "Available", "bg-blush"]] : []),
     [new Date(p.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }), "listed on", "bg-cream"],
@@ -275,9 +273,9 @@ function Sidebar({ p }: { p: PropertyDetail }) {
           )}
           <p className="mt-5 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />Pick a viewing day</p>
           <div className="mt-2 grid min-h-[5.5rem] grid-cols-3 content-start gap-2">
-            {days.map((d) => <button key={d} type="button" onClick={() => setDay(d)} className={`rounded-xl py-2 text-center text-xs font-medium ${day === d ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{d}</button>)}
+            {days.map((d) => <button key={d.iso} type="button" onClick={() => setDay(d.iso)} className={`rounded-xl py-2 text-center text-xs font-medium ${day === d.iso ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{d.label}</button>)}
           </div>
-          <Link href={inquire} className="mt-5 block rounded-full bg-primary px-6 py-3 text-center text-sm font-medium text-primary-foreground">Schedule viewing</Link>
+          <Link href={schedule} className="mt-5 block rounded-full bg-primary px-6 py-3 text-center text-sm font-medium text-primary-foreground">Schedule viewing</Link>
           <Link href={inquire} className="mt-2 block rounded-full bg-secondary px-6 py-3 text-center text-sm font-medium">Send enquiry</Link>
           <p className="mt-4 text-center text-xs text-muted-foreground">No brokerage · Free cancellation</p>
         </div>

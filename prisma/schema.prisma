@@ -293,6 +293,7 @@ model Property {
   updatedAt   DateTime           @updatedAt
   managers PropertyManager[]
   issues   Issue[]
+  visitRequests VisitRequest[]
 
   @@index([ownerId])
   @@index([status])
@@ -646,4 +647,25 @@ model Testimonial {
   createdAt DateTime            @default(now())
 
   @@index([audience, isActive, sortOrder])
+}
+
+// A viewing request sent from the public "Schedule a viewing" form. Read in the dashboard Inbox.
+model VisitRequest {
+  id          String    @id @default(cuid())
+  ticket      String    @unique
+  propertyId  String
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  phone       String
+  unit        String?
+  viewingType String
+  date        String    // preferred day, YYYY-MM-DD
+  message     String?
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+  respondedAt DateTime?
+  response    Json?
+
+  @@index([propertyId, createdAt])
 }
