@@ -10,7 +10,7 @@ import { apiError } from "@/lib/api-error";
 import { Modal, ModalHead } from "./modal";
 
 // Each call checks the response and throws the server's message, so the screen only changes when the server said yes.
-async function call(url: string, method: string, body?: unknown) {
+export async function call(url: string, method: string, body?: unknown) {
   const res = await authFetch(url, { method, ...(body !== undefined && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
   if (!res.ok) throw new Error(apiError(res, await res.json().catch(() => null)));
 }
@@ -20,10 +20,10 @@ const api = {
   remove: (id: string) => call(`/api/visits/${id}`, "DELETE"),
 };
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+export const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-function Status({ v }: { v: Visit }) {
+export function Status({ v }: { v: { respondedAt: string | null; read: boolean } }) {
   if (v.respondedAt) return <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"><CheckCircle2 className="h-3.5 w-3.5" />Responded</span>;
   if (!v.read) return <span className="inline-block rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">New</span>;
   return <span className="inline-block rounded-full bg-cream px-3 py-1 text-xs font-medium">Awaiting reply</span>;
@@ -108,7 +108,7 @@ export default function VisitsTable({ visits }: { visits: Visit[] }) {
   );
 }
 
-function Item({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
+export function Item({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className={`rounded-2xl bg-cream/60 px-4 py-3 ${wide ? "sm:col-span-2" : ""}`}>
       <p className="text-xs text-muted-foreground">{label}</p>

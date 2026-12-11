@@ -2,12 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/current-user";
-import { AdminShell, PageHeader, Panel } from "@/components/admin/AdminShell";
+import { AdminShell, PageHeader } from "@/components/admin/AdminShell";
 import PropertyFilterBar from "@/components/admin/PropertyFilterBar";
 import { splitFilter } from "@/lib/property-filter";
 import { SORT_OPTIONS, inboxPropertyWhere } from "@/lib/inbox";
-import { toVisit, visitSelect } from "@/lib/inbox-db";
+import { inquirySelect, toInquiry, toVisit, visitSelect } from "@/lib/inbox-db";
 import VisitsTable from "./visits-table";
+import InquiriesTable from "./inquiries-table";
 
 type SP = { tab?: string; q?: string; property?: string; sort?: string };
 
@@ -30,29 +31,28 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const allowed = properties.map((p) => p.id);
   const picked = splitFilter(sp.property).filter((id) => allowed.includes(id));
   const q = sp.q?.trim();
-  const [rows, unreadVisits] = await Promise.all([
-    prisma.visitRequest.findMany({
-      where: {
-        propertyId: { in: picked.length ? picked : allowed },
-        ...(q && {
-          OR: [
-            { ticket: { contains: q, mode: "insensitive" } },
-            { name: { contains: q, mode: "insensitive" } },
-            { email: { contains: q, mode: "insensitive" } },
-            { phone: { contains: q } },
-            { unit: { contains: q, mode: "insensitive" } },
-            { property: { name: { contains: q, mode: "insensitive" } } },
-          ],
-        }),
-      },
-      orderBy: { createdAt: sp.sort === "oldest" ? "asc" : "desc" },
-      take: 200,
-      select: visitSelect,
-    }),
-    prisma.visitRequest.count({ where: { propertyId: { in: allowed }, readAt: null } }),
+  const propertyIn = { propertyId: { in: picked.length ? picked : allowed } };
+  const order = { createdAt: sp.sort === "oldest" ? "asc" : "desc" } as const;
+  const ci = "insensitive" as const;
+  const common = q ? [
+    { ticket: { contains: q, mode: ci } },
+    { name: { contains: q, mode: ci } },
+    { email: { contains: q, mode: ci } },
+    { phone: { contains: q } },
+    { property: { name: { contains: q, mode: ci } } },
+  ] : [];
+
+  const unread = { propertyId: { in: allowed }, readAt: null };
+  const [unreadVisits, unchecked, visitRows, inquiryRows] = await Promise.all([
+    prisma.visitRequest.count({ where: unread }),
+    prisma.inquiry.count({ where: unread }),
+    tab === "visits"
+      ? prisma.visitRequest.findMany({ where: { ...propertyIn, ...(q ? { OR: [...common, { unit: { contains: q, mode: ci } }] } : {}) }, orderBy: order, take: 200, select: visitSelect })
+      : null,
+    tab === "inquiries"
+      ? prisma.inquiry.findMany({ where: { ...propertyIn, ...(q ? { OR: common } : {}) }, orderBy: order, take: 200, select: inquirySelect })
+      : null,
   ]);
-  const visits = rows.map(toVisit);
-  const unchecked = 0; // inquiries come next
 
   const tabs = [
     { key: "visits", label: "Scheduled Visits", count: unreadVisits },
@@ -81,10 +81,17 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               sort={{ key: "sort", defaultValue: "newest", options: SORT_OPTIONS }}
             />
             {/* key: start fresh when the filters change, so the table never shows an old list */}
-            <VisitsTable key={JSON.stringify(sp)} visits={visits} />
+            <VisitsTable key={JSON.stringify(sp)} visits={(visitRows ?? []).map(toVisit)} />
           </>
         ) : (
-          <Panel className="mt-6"><p className="text-muted-foreground">Enquiries will appear here soon.</p></Panel>
+          <>
+            <PropertyFilterBar
+              placeholder="Search ticket, name, email or property"
+              groups={[{ key: "property", label: "Property", options: properties.map((p) => ({ value: p.id, label: p.name })) }]}
+              sort={{ key: "sort", defaultValue: "newest", options: SORT_OPTIONS }}
+            />
+            <InquiriesTable key={JSON.stringify(sp)} inquiries={(inquiryRows ?? []).map(toInquiry)} />
+          </>
         )}
       </div>
     </AdminShell>

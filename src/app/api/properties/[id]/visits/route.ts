@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const property = await prisma.property.findFirst({
     where: { id, isActive: true },
-    select: { name: true, owner: { select: { email: true } }, managers: { select: { manager: { select: { email: true } } } } },
+    select: { name: true, owner: { select: { email: true } }, managers: { select: { manager: { select: { email: true } } } }, coOwners: { select: { user: { select: { email: true } } } }, },
   });
   if (!property) return bad("This property is not available.", 404);
 
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!ticket) return bad("Something went wrong. Please try again.", 500);
 
   void notifyEmails(
-    [property.owner.email, ...property.managers.map((m) => m.manager.email)],
+    [property.owner.email, ...property.managers.map((m) => m.manager.email), ...property.coOwners.map((c) => c.user.email)],
     `New viewing request ${ticket} for ${property.name}`,
     `${name} (${email}, ${phone}) asked to view ${property.name}${unit ? ` (${unit})` : ""} on ${date} · ${viewingType}.\n${message ? `\nMessage: ${message}\n` : ""}\nOpen your Inbox to respond.`,
   ).catch(() => {});

@@ -11,6 +11,8 @@ import { Chip, toneFor } from "@/app/admin/ui";
 import DashboardView from "@/components/admin/DashboardView";
 import { getDashboardData } from "@/lib/dashboard-data";
 import VerificationActions from "./verification-actions";
+import { Suspense } from "react";
+import InboxSummary from "@/components/admin/InboxSummary";
 
 export default async function Dashboard() {
   const me = await getCurrentUser();
@@ -41,7 +43,9 @@ export default async function Dashboard() {
           {me.role === "PROPERTY_ADMIN" && profile.verificationStatus !== "VERIFIED" && <p className="mt-3 text-sm text-muted-foreground">You can add properties once your account is verified.</p>}
         </Panel>}
 
-        <DashboardView name={me.name} role={me.role} data={data} propertyBase={base} canAddProperty={canAdd} />
+        <DashboardView name={me.name} role={me.role} data={data} propertyBase={base} canAddProperty={canAdd}>
+          {me.role !== "SUPER_ADMIN" && <Suspense fallback={null}><InboxSummary me={me} /></Suspense>}
+        </DashboardView>
       </div>
     </AdminShell>
   );

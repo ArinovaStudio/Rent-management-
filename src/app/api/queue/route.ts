@@ -54,19 +54,23 @@ async function loadIssues(me: Me) {
 async function loadInbox(me: Me) {
   if (me.role === "SUPER_ADMIN") return { total: 0, items: [] };
   const where = { property: inboxPropertyWhere(me) };
-  const [total, rows] = await Promise.all([
-    prisma.visitRequest.count({ where: { ...where, readAt: null } }),
-    prisma.visitRequest.findMany({
-      where, orderBy: { createdAt: "desc" }, take: 8,
-      select: { id: true, name: true, ticket: true, createdAt: true, readAt: true, property: { select: { name: true } } },
-    }),
+  const unread = { ...where, readAt: null };
+  const latest = { where, orderBy: { createdAt: "desc" }, take: 8 } as const;
+  const [visitTotal, inquiryTotal, visits, inquiries] = await Promise.all([
+    prisma.visitRequest.count({ where: unread }),
+    prisma.inquiry.count({ where: unread }),
+    prisma.visitRequest.findMany({ ...latest, select: { id: true, name: true, ticket: true, createdAt: true, readAt: true, property: { select: { name: true } } } }),
+    prisma.inquiry.findMany({ ...latest, select: { id: true, name: true, ticket: true, createdAt: true, readAt: true, property: { select: { name: true } } } }),
   ]);
+  const item = (kind: "VISIT" | "INQUIRY", tab: string) => (v: (typeof visits)[number]) => ({
+    id: v.id, kind, title: v.name, subtitle: `${v.property.name} · ${v.ticket}`,
+    unread: !v.readAt, createdAt: v.createdAt.toISOString(), href: `/dashboard/inbox?tab=${tab}`,
+  });
   return {
-    total,
-    items: rows.map((v) => ({
-      id: v.id, kind: "VISIT" as const, title: v.name, subtitle: `${v.property.name} · ${v.ticket}`,
-      unread: !v.readAt, createdAt: v.createdAt.toISOString(), href: "/dashboard/inbox?tab=visits",
-    })),
+    total: visitTotal + inquiryTotal,
+    items: [...visits.map(item("VISIT", "visits")), ...inquiries.map(item("INQUIRY", "inquiries"))]
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      .slice(0, 8),
   };
 }
 

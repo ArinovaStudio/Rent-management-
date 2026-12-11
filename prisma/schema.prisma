@@ -294,6 +294,7 @@ model Property {
   managers PropertyManager[]
   issues   Issue[]
   visitRequests VisitRequest[]
+  inquiries     Inquiry[]
 
   @@index([ownerId])
   @@index([status])
@@ -661,6 +662,24 @@ model VisitRequest {
   unit        String?
   viewingType String
   date        String    // preferred day, YYYY-MM-DD
+  message     String?
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+  respondedAt DateTime?
+  response    Json?
+
+  @@index([propertyId, createdAt])
+}
+
+// An enquiry sent from the public "Send an enquiry" form. Read in the dashboard Inbox, same flow as VisitRequest.
+model Inquiry {
+  id          String    @id @default(cuid())
+  ticket      String    @unique
+  propertyId  String
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  phone       String?
   message     String?
   createdAt   DateTime  @default(now())
   readAt      DateTime?

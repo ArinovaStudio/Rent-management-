@@ -27,6 +27,21 @@ export type Visit = {
   response: VisitResponse | null;
 };
 
+export type InquiryResponse = { subject: string; message: string };
+
+export type Inquiry = {
+  id: string;
+  ticket: string;        // e.g. INQ-GRE-48210000
+  propertyId: string;
+  propertyName: string;
+  name: string; email: string; phone: string | null;
+  message: string | null;
+  createdAt: string;     // ISO
+  read: boolean;
+  respondedAt: string | null;
+  response: InquiryResponse | null;
+};
+
 export const SORT_OPTIONS = [{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }];
 
 export const inboxPropertyWhere = (me: { id: string; role: string }): Prisma.PropertyWhereInput =>
