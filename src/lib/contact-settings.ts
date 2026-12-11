@@ -4,7 +4,7 @@ export const CONTACT_KEY = "contact";
 
 export const TOPIC_IDS = ["rent", "owner", "partner", "press"] as const;
 export type TopicId = (typeof TOPIC_IDS)[number];
-export const TOPIC_LABEL: Record<TopicId, string> = { rent: "Rent or buy", owner: "List a property", partner: "Partnerships", press: "Press" };
+export const TOPIC_LABEL: Record<TopicId, string> = { rent: "Rent", owner: "List a property", partner: "Partnerships", press: "Press" };
 
 export type ContactSettings = {
   phone: string;

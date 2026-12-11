@@ -9,7 +9,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Contact us — Urban Real Estate",
-  description: "Talk to our team about renting, buying, listing your property, partnerships or press.",
+  description: "Talk to our team about renting, listing your property, partnerships or press.",
   openGraph: { title: "Contact Urban Real Estate", description: "We reply within one working day.", type: "website" },
 };
 

@@ -10,7 +10,7 @@ import { hourRows } from "@/lib/support-hours";
 import type { ContactSettings, TopicId } from "@/lib/contact-settings";
 
 const topics: { id: TopicId; icon: typeof Home; t: string; d: string }[] = [
-  { id: "rent", icon: Home, t: "Rent or buy", d: "Viewings, applications and moving in." },
+  { id: "rent", icon: Home, t: "Rent", d: "Viewings, applications and moving in." },
   { id: "owner", icon: Building2, t: "List a property", d: "Plans, onboarding and the owner platform." },
   { id: "partner", icon: Handshake, t: "Partnerships", d: "Builders, banks and service partners." },
   { id: "press", icon: Newspaper, t: "Press", d: "Media enquiries and brand assets." },
@@ -24,6 +24,18 @@ export function ContactPage({ contact, offices }: { contact: ContactSettings; of
   const [topic, setTopic] = useState<TopicId>("rent");
   const [active, setActive] = useState(() => Math.max(0, offices.findIndex((o) => o.hq)));
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, topic }) }).catch(() => null);
+    setBusy(false);
+    if (!res?.ok) return void toast.error((await res?.json().catch(() => null))?.error ?? "Couldn't send your message. Try again.");
+    setSent(true);
+    toast.success("Message sent!", { description: "Our contact team will reply to your email. Check your inbox or spam folder in a while." });
+  }
   const t = topics.find((x) => x.id === topic) ?? topics[0]!;
   const line = contact.lines[topic];
   const hours = hourRows(contact.hours);
@@ -57,25 +69,25 @@ export function ContactPage({ contact, offices }: { contact: ContactSettings; of
               <button type="button" onClick={() => setSent(false)} className="mt-6 rounded-full bg-card px-5 py-2.5 text-sm font-medium">Send another</button>
             </div>
           ) : (
-            <form onSubmit={(e) => { e.preventDefault(); setSent(true); toast.success("Message sent!", { description: "Our contact team will reply to your email. Check your inbox or spam folder in a while." }); }} className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={send} className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">{t.t}</p><h2 className="mt-2 text-3xl font-bold">Send us a message</h2></div>
-              <label className="space-y-2 text-sm font-medium">Full name<input required className={field} /></label>
-              <label className="space-y-2 text-sm font-medium">Phone<input type="tel" className={field} /></label>
-              <label className="space-y-2 text-sm font-medium sm:col-span-2">Email<input required type="email" className={field} /></label>
+              <label className="space-y-2 text-sm font-medium">Full name<input name="name" required className={field} /></label>
+              <label className="space-y-2 text-sm font-medium">Phone<input name="phone" type="tel" className={field} /></label>
+              <label className="space-y-2 text-sm font-medium sm:col-span-2">Email<input name="email" required type="email" className={field} /></label>
               {topic === "owner" && (
                 <>
-                  <label className="space-y-2 text-sm font-medium">Property type<select className={field}><option>Apartment</option><option>PG / co-living</option><option>Building</option><option>Villa</option></select></label>
-                  <label className="space-y-2 text-sm font-medium">Number of units<input type="number" min={1} className={field} /></label>
+                  <label className="space-y-2 text-sm font-medium">Property type<select name="Property type" className={field}><option>Apartment</option><option>PG / co-living</option><option>Building</option><option>Villa</option></select></label>
+                  <label className="space-y-2 text-sm font-medium">Number of units<input name="Number of units" type="number" min={1} className={field} /></label>
                 </>
               )}
               {topic === "rent" && (
                 <>
-                  <label className="space-y-2 text-sm font-medium">City<input className={field} placeholder="e.g. Ratlam" maxLength={60} /></label>
-                  <label className="space-y-2 text-sm font-medium">Monthly rent budget<select className={field}>{budgets.map((b) => <option key={b}>{b}</option>)}</select></label>
+                  <label className="space-y-2 text-sm font-medium">City<input name="City" className={field} placeholder="e.g. Ratlam" maxLength={60} /></label>
+                  <label className="space-y-2 text-sm font-medium">Monthly rent budget<select name="Monthly rent budget" className={field}>{budgets.map((b) => <option key={b}>{b}</option>)}</select></label>
                 </>
               )}
-              <label className="space-y-2 text-sm font-medium sm:col-span-2">Message<textarea required rows={5} className={field} /></label>
-              <button className="rounded-full bg-primary px-6 py-4 text-sm font-medium text-primary-foreground transition duration-300 hover:-translate-y-0.5 hover:shadow-lg active:scale-95 sm:col-span-2">Send message</button>
+              <label className="space-y-2 text-sm font-medium sm:col-span-2">Message<textarea name="message" required maxLength={2000} rows={5} className={field} /></label>
+              <button disabled={busy} className="disabled:opacity-60 rounded-full bg-primary px-6 py-4 text-sm font-medium text-primary-foreground transition duration-300 hover:-translate-y-0.5 hover:shadow-lg active:scale-95 sm:col-span-2">{busy ? "Sending…" : "Send message"}</button>
             </form>
           )}
         </div>

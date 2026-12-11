@@ -671,6 +671,24 @@ model VisitRequest {
   @@index([propertyId, createdAt])
 }
 
+// A message from the public /contact page. Only the Super Admin sees these.
+model ContactMessage {
+  id          String    @id @default(cuid())
+  ticket      String    @unique
+  topic       String    // rent | owner | partner | press
+  name        String
+  email       String
+  phone       String?
+  details     Json?     // extra fields of that tab, e.g. { "City": "Ratlam" }
+  message     String
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+  respondedAt DateTime?
+  response    Json?
+
+  @@index([topic, createdAt])
+}
+
 // An enquiry sent from the public "Send an enquiry" form. Read in the dashboard Inbox, same flow as VisitRequest.
 model Inquiry {
   id          String    @id @default(cuid())

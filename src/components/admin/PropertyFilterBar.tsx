@@ -179,6 +179,7 @@ export default function PropertyFilterBar({ groups, placeholder = "Search proper
           <button type="submit" disabled={pending} className="flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground hover:bg-ink disabled:opacity-60">
             <Search className="h-4 w-4" />Search
           </button>
+          {groups.length > 0 && (
           <button
             type="button"
             onClick={toggle}
@@ -188,6 +189,7 @@ export default function PropertyFilterBar({ groups, placeholder = "Search proper
           >
             <SlidersHorizontal className="h-4 w-4" />Filter{activeCount > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{activeCount}</span>}
           </button>
+          )}
           {sort && (
             <select aria-label="Sort" value={sp.get(sort.key) ?? sort.defaultValue} onChange={(e) => applySort(e.target.value)} className="rounded-full bg-background px-4 py-3 text-sm outline-none ring-1 ring-black/10 focus:ring-primary">
               {sort.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

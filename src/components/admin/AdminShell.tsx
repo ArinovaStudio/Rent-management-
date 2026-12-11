@@ -50,6 +50,7 @@ const NAV: Item[] = [
   // { title: "Subscribers", url: "#", icon: Mail, soon: true },
   { title: "Edit Home", url: "/admin/home", icon: HouseCog, superOnly: true },
   { title: "Edit About", url: "/admin/about", icon: Info, superOnly: true },
+  { title: "Inbox", url: "/admin/inbox", icon: Inbox, superOnly: true },
   { title: "Edit Contact", url: "/admin/contact", icon: Contact, superOnly: true }
 ];
 
