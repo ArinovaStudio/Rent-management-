@@ -18,7 +18,7 @@ export default async function PropertyManagersPage({ params }: { params: Promise
     where: { id },
     select: {
       id: true, name: true, ownerId: true,
-      managers: { orderBy: { createdAt: "asc" }, select: { manager: { select: userSel } } },
+      managers: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }], select: { isPrimary: true, manager: { select: userSel } } },
     },
   });
   if (!property || !canEditProperty(me, property)) notFound();
@@ -47,7 +47,7 @@ export default async function PropertyManagersPage({ params }: { params: Promise
       <ManagerAssigner
         mode="managers"
         propertyId={property.id}
-        people={property.managers.map((m) => makePerson(me, "manager", m.manager))}
+        people={property.managers.map((m) => makePerson(me, "manager", m.manager, m.isPrimary))}
         canAdd={me.role === "SUPER_ADMIN" || me.role === "PROPERTY_ADMIN"}
         existing={mine.map((u) => makePerson(me, "manager", u))}
       />

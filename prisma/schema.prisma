@@ -520,6 +520,7 @@ model PropertyManager {
   managerId    String
   manager      User     @relation("ManagedProperties", fields: [managerId], references: [id], onDelete: Cascade)
   assignedById String
+  isPrimary    Boolean  @default(false) // only one primary per property, every other manager is secondary
   createdAt    DateTime @default(now())
 
   @@unique([propertyId, managerId])

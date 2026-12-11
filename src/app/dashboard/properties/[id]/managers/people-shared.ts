@@ -9,13 +9,13 @@ type Profile = { phone: string | null; age: number | null; photoPath: string | n
 type U = { id: string; name: string; email: string; createdById: string | null; ownerProfile: Profile };
 
 // Super Admin edits anyone; a Property Admin only the people they created. Documents are listed only for people the viewer may open.
-export function makePerson(me: { id: string; role: string }, kind: PersonKind, u: U): Person {
+export function makePerson(me: { id: string; role: string }, kind: PersonKind, u: U, primary = false): Person {
   // const editable = me.role === "SUPER_ADMIN" || (me.role === "PROPERTY_ADMIN" && kind !== "owner" && u.createdById === me.id);
   // Property Admin: any manager on their property (these pages only load for the owner), co-owners only if they created them.
   const editable = me.role === "SUPER_ADMIN" || (me.role === "PROPERTY_ADMIN" && (kind === "manager" || (kind === "coOwner" && u.createdById === me.id)));
   const canOpenDocs = editable || u.id === me.id || me.role === "SUPER_ADMIN";
   return {
-    id: u.id, kind, name: u.name, email: u.email, editable,
+    id: u.id, kind, name: u.name, email: u.email, editable, primary,
     phone: u.ownerProfile?.phone ?? null, age: u.ownerProfile?.age ?? null, photoPath: u.ownerProfile?.photoPath ?? null,
     verified: u.ownerProfile?.verificationStatus === "VERIFIED",
     addressLine1: u.ownerProfile?.addressLine1 ?? null, addressLine2: u.ownerProfile?.addressLine2 ?? null,

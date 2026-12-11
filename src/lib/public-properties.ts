@@ -41,8 +41,9 @@ const DETAIL_SELECT = {
   images: { orderBy: { sortOrder: "asc" }, select: { path: true } },
   description: true, features: true, amenityCharges: true, serviceCharge: true,
   mapUrl: true, latitude: true, longitude: true, nearbyPlaces: true,
-  // The first-assigned manager is the contact for now (primary / secondary comes later)
-  managers: { orderBy: { createdAt: "asc" }, take: 1, select: { manager: { select: { name: true } } } },
+  managers: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }], take: 1, select: { manager: { select: { name: true } } } },
+  rooms: { select: { ...ROOM_SELECT, id: true, floor: true, images: true } },
+  categoryMedia: { where: { mediaType: "IMAGE" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { capacity: true, path: true } },
 } satisfies Prisma.PropertySelect;
 
 type ListRow = Prisma.PropertyGetPayload<{ select: typeof LIST_SELECT }>;
@@ -259,7 +260,11 @@ export async function getRecommended() {
   return rows.map(toCard);
 }
 
+// One card in the Gallery: a flat, a room, or (PG) a seater category
+export type GalleryItem = { id: string; title: string; floor: number | null; images: string[] };
+
 export type PropertyDetail = Property & {
+  roomGallery: GalleryItem[];
   address: string;
   description: string;
   features: string[];
@@ -289,6 +294,29 @@ function unitTypes(type: string, all: RoomRow[], fallbackArea?: number | null): 
     .sort((a, b) => a.price - b.price);
 }
 
+// Only rooms a visitor can still take: occupied, full or switched-off rooms are left out.
+function roomGallery(p: DetailRow): GalleryItem[] {
+  const url = (path: string) => `/api/uploads/${path}`;
+  if (p.type === "PG") {
+    const free = new Map<number, number>();
+    for (const r of p.rooms) if (r.isActive) free.set(r.capacity, (free.get(r.capacity) ?? 0) + Math.max(0, r.capacity - living(r)));
+    const byCap = new Map<number, string[]>();
+    for (const m of p.categoryMedia) byCap.set(m.capacity, [...(byCap.get(m.capacity) ?? []), url(m.path)]);
+    return [...byCap]
+      .filter(([cap]) => (free.get(cap) ?? 0) > 0)
+      .sort((a, b) => a[0] - b[0])
+      .map(([cap, images]) => ({ id: `cat-${cap}`, title: `${cap} seater`, floor: null, images }));
+  }
+  const building = p.type === "BUILDING";
+  return p.rooms
+    .filter((r) => r.isActive && flatOpen(r, living(r)))
+    .flatMap((r) => {
+      const imgs = Array.isArray(r.images) ? (r.images as string[]) : [];
+      return imgs.length ? [{ id: r.id, title: building ? `Flat ${r.label}` : r.label, floor: r.floor, images: imgs.map(url) }] : [];
+    })
+    .sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0) || a.title.localeCompare(b.title, undefined, { numeric: true }));
+}
+
 function mapEmbed(p: DetailRow) {
   const q = p.latitude != null && p.longitude != null ? `${p.latitude},${p.longitude}` : [p.address, p.city, p.state].filter(Boolean).join(", ");
   return `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed`;
@@ -306,6 +334,7 @@ function toDetail(p: DetailRow): PropertyDetail {
   });
   return {
     ...card,
+    roomGallery: roomGallery(p),
     beds: p.bedrooms ?? 0,
     baths: p.bathrooms ?? 0,
     address: p.address,

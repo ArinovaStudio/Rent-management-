@@ -15,9 +15,10 @@ import type { PropertyDetail } from "@/lib/public-properties";
 import { PropertyCard } from "@/components/site/PropertyCard";
 import { Reveal } from "@/components/site/Reveal";
 import { FacilitiesSection, PropertyFaq } from "@/components/property/Facilities";
+import { RoomGallery } from "@/components/property/RoomGallery";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-const tabs = [["overview", "Overview"], ["units", "Units & pricing"], ["amenities", "Facilities"], ["location", "Location"]] as const;
+const tabs = [["overview", "Overview"], ["units", "Units & pricing"], ["gallery", "Gallery"], ["amenities", "Facilities"], ["location", "Location"]] as const;
 
 const cell = (i: number, n: number) => {
   if (i === 0) return n === 1 ? "col-span-4 row-span-2" : "col-span-4 row-span-2 md:col-span-2";
@@ -113,7 +114,7 @@ export function PropertyPage({ p, similar }: { p: PropertyDetail; similar: Prope
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0 space-y-14">
-          <SubNav />
+          <SubNav items={tabs.filter(([id]) => id !== "gallery" || p.roomGallery.length > 0)} />
           <section id="overview" className="-mt-6 scroll-mt-44">
             {stats.length > 0 && (
               <Reveal className="flex flex-wrap gap-3">
@@ -172,6 +173,12 @@ export function PropertyPage({ p, similar }: { p: PropertyDetail; similar: Prope
             <CostBreakdown p={p} />
           </section>
 
+          {p.roomGallery.length > 0 && (
+            <section id="gallery" className="scroll-mt-44">
+              <RoomGallery items={p.roomGallery} name={p.name} isPg={isPg} />
+            </section>
+          )}
+
           <section id="amenities" className="scroll-mt-44">
             <FacilitiesSection p={p} />
           </section>
@@ -184,19 +191,24 @@ export function PropertyPage({ p, similar }: { p: PropertyDetail; similar: Prope
                 <iframe src={p.mapEmbed} title={`Map of ${p.name}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen className="h-full w-full border-0" />
                 {p.mapHref && <a href={p.mapHref} target="_blank" rel="noopener noreferrer" className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium shadow-soft transition-transform hover:-translate-y-0.5"><MapPin className="h-3.5 w-3.5" />Open in Google Maps</a>}
               </div>
+              
               {p.nearby.length > 0 && (
-                <ul className="space-y-2 md:col-span-2">
-                  {p.nearby.map((n) => (
-                    <li key={n.name} className="flex items-center gap-3 rounded-2xl bg-card p-3 ring-1 ring-border">
-                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-cream"><MapPin className="h-4 w-4 text-primary" /></span>
-                      <p className="min-w-0 flex-1 truncate text-sm font-medium">{n.name}</p>
-                      {n.distance && <span className="text-sm font-semibold">{n.distance}</span>}
-                    </li>
-                  ))}
-                </ul>
+                <div className="space-y-3 md:col-span-2">
+                  <p className="text-sm font-medium text-muted-foreground">Nearby Locations</p>
+                  <ul className="space-y-2">
+                    {p.nearby.map((n) => (
+                      <li key={n.name} className="flex items-center gap-3 rounded-2xl bg-card p-3 ring-1 ring-border">
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-cream"><MapPin className="h-4 w-4 text-primary" /></span>
+                        <p className="min-w-0 flex-1 truncate text-sm font-medium">{n.name}</p>
+                        {n.distance && <span className="text-sm font-semibold">{n.distance}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           </section>
+
           <section><PropertyFaq /></section>
         </div>
 
@@ -281,7 +293,7 @@ function Sidebar({ p }: { p: PropertyDetail }) {
   );
 }
 
-function SubNav() {
+function SubNav({ items }: { items: readonly (readonly [string, string])[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
   const [active, setActive] = useState<string>("overview");
@@ -290,7 +302,7 @@ function SubNav() {
       const el = ref.current;
       if (el) setStuck(window.scrollY > 12 && el.getBoundingClientRect().top <= 97);
       let cur = "overview";
-      for (const [id] of tabs) {
+      for (const [id] of items) {
         const s = document.getElementById(id);
         if (s && s.getBoundingClientRect().top <= 200) cur = id;
       }
@@ -299,7 +311,7 @@ function SubNav() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [items]);
   const go = (e: React.MouseEvent, id: string) => {
     const s = document.getElementById(id);
     if (!s) return;
@@ -316,7 +328,7 @@ function SubNav() {
       data-stuck={stuck}
       className={`sticky top-24 z-30 mx-auto flex w-fit max-w-full justify-center gap-1 overflow-x-auto rounded-2xl border bg-card p-1.5 transition-all duration-500 ease-out ${stuck ? "-translate-y-[3px] border-border shadow-[0_12px_32px_-10px_oklch(0.17_0.01_160/0.28),0_2px_8px_-2px_oklch(0.17_0.01_160/0.12)]" : "translate-y-0 border-transparent bg-secondary shadow-none"}`}
     >
-      {tabs.map(([id, l]) => (
+      {items.map(([id, l]) => (
         <a key={id} href={`#${id}`} onClick={(e) => go(e, id)} className={`shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${active === id ? "bg-primary text-primary-foreground" : "hover:bg-mint"}`}>{l}</a>
       ))}
     </div>

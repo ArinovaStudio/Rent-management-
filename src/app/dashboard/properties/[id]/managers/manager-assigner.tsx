@@ -40,7 +40,7 @@ function PersonCard({ p, busy, canEdit, canRemove, onOpen, onEdit, onRemove }: {
           )}
         </div>
         <div className="space-y-0.5 text-sm">
-          <p className="font-semibold">{KIND_LABEL[p.kind]}</p>
+          <p className="font-semibold">{KIND_LABEL[p.kind]}{p.kind === "manager" && ` · ${p.primary ? "Primary" : "Secondary"}`}</p>
           {(p.age || p.experience) ? <p className="text-muted-foreground">{[p.age ? `${p.age} years old` : "", p.experience ?? ""].filter(Boolean).join(" · ")}</p> : null}
           {contact && <p className="truncate text-muted-foreground">{contact}</p>}
         </div>
@@ -59,14 +59,14 @@ export default function ManagerAssigner({ mode, propertyId, people, canAdd, exis
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
 
-  async function call(kind: TeamKind, method: "POST" | "DELETE", id: string) {
+  async function call(kind: TeamKind, method: "POST" | "DELETE", id: string, extra: Record<string, string> = {}) {
     setBusyId(id);
     setError("");
     const co = kind === "coOwner";
     const res = await authFetch(`/api/properties/${propertyId}/${co ? "co-owners" : "managers"}`, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(co ? { userId: id } : { managerId: id }),
+      body: JSON.stringify(co ? { userId: id } : { managerId: id, ...extra }),
     });
     const body = await res.json().catch(() => ({}));
     setBusyId("");
@@ -119,7 +119,7 @@ export default function ManagerAssigner({ mode, propertyId, people, canAdd, exis
           kind={adding}
           existing={existing}
           onClose={() => setAdding(null)}
-          onCreated={async (m: TeamMember) => { await call(m.kind, "POST", m.id); }}
+          onCreated={async (m: TeamMember) => { await call(m.kind, "POST", m.id, m.primary ? { role: "PRIMARY" } : {}); }}
         />
       )}
       {view && (

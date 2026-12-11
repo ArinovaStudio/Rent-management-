@@ -7,7 +7,7 @@ import { authFetch } from "@/lib/fetch-auth";
 import { toast } from "@/lib/toast";
 import { ID_TYPE_LABEL, type IdTypeValue } from "@/lib/owner-validation";
 import PhotoPick from "@/components/PhotoPick";
-import { F, FileDrop } from "../../property-sections";
+import { F, FileDrop, ToggleRow } from "../../property-sections";
 import ExperienceFields from "../../experience-fields";
 import { apiError } from "@/lib/api-error";
 
@@ -21,6 +21,7 @@ export type Person = {
   experience?: string | null; appointedAt?: string | null; pastMonths?: number | null;
   // editable: Super Admin, or the Property Admin who created this person. documents: only filled for people allowed to open them.
   editable?: boolean; documents?: PersonDoc[];
+  primary?: boolean;
 };
 export const KIND_LABEL: Record<PersonKind, string> = { owner: "Main owner", coOwner: "Co-owner", manager: "Manager" };
 
@@ -127,14 +128,22 @@ export function PersonEditDialog({ propertyId, endpoint, person: p, onClose, onS
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const fe = (k: string) => fieldErrors[k] && <span role="alert" className="text-xs text-destructive sm:col-span-2">{fieldErrors[k]}</span>;
+  const showRole = !!propertyId && !endpoint && p.kind === "manager";
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true); setError(""); setFieldErrors({});
-    const res = await authFetch(endpoint ?? `/api/properties/${propertyId}/people/${p.id}`, { method: "PATCH", body: new FormData(e.currentTarget) });
+    const data = new FormData(e.currentTarget);
+    const primary = data.get("primary") === "on";
+    data.delete("primary");
+    const res = await authFetch(endpoint ?? `/api/properties/${propertyId}/people/${p.id}`, { method: "PATCH", body: data });
     const body = await res.json().catch(() => ({}));
+    if (!res.ok) { setBusy(false); setError(apiError(res, body)); setFieldErrors(body.fieldErrors ?? {}); return; }
+    if (showRole && primary !== !!p.primary) {
+      const r = await authFetch(`/api/properties/${propertyId}/managers`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ managerId: p.id, role: primary ? "PRIMARY" : "SECONDARY" }) });
+      if (!r.ok) { setBusy(false); setError(apiError(r, await r.json().catch(() => ({})))); return; }
+    }
     setBusy(false);
-    if (!res.ok) { setError(apiError(res, body)); setFieldErrors(body.fieldErrors ?? {}); return; }
     toast(`${body.name} updated`);
     onSaved(body.name);
     onClose();
@@ -163,6 +172,7 @@ export function PersonEditDialog({ propertyId, endpoint, person: p, onClose, onS
             <F label="City" req><input className="field" name="city" defaultValue={p.city ?? ""} placeholder="e.g. Ratlam" required />{fe("city")}</F>
             <F label="State" req><input className="field" name="state" defaultValue={p.state ?? ""} placeholder="e.g. Madhya Pradesh" required />{fe("state")}</F>
             <F label="PIN code" req><input className="field" name="postalCode" inputMode="numeric" defaultValue={p.postalCode ?? ""} placeholder="e.g. 457001" required />{fe("postalCode")}</F>
+            {showRole && <ToggleRow title="Primary manager" desc="On: primary manager. Off: secondary manager. A property has only one primary." name="primary" defaultChecked={!!p.primary} />}
             <div className="flex flex-col gap-2 sm:col-span-2">
               <p className="text-sm font-medium">ID document</p>
               <DocLinks docs={p.documents ?? []} />

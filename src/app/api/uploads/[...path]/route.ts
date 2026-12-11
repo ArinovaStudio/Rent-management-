@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   const contentType = MIME_BY_EXT[path.extname(abs).toLowerCase()];
   if (!contentType) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
-  const isPublic = segments[0] === "images" || segments[0] === "videos";
+  const isPublic = segments[0] === "images" || segments[0] === "videos" || segments[0] === "rooms";
   if (!isPublic) {
     const me = await getCurrentUser();
     if (!me) {

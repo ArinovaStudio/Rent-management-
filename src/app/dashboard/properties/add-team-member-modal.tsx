@@ -15,7 +15,7 @@ import { apiError } from "@/lib/api-error";
 
 export type TeamKind = "coOwner" | "manager";
 // `password` is kept in memory only while the property form is open, so the login mail can go out after the property is saved.
-export type TeamMember = { id: string; name: string; email: string; kind: TeamKind; password?: string };
+export type TeamMember = { id: string; name: string; email: string; kind: TeamKind; password?: string; primary?: boolean };
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 
@@ -82,12 +82,15 @@ export default function AddTeamMemberModal({
     //   return;
     // }
     const form = e.currentTarget;
+    const primary = new FormData(form).get("primary") === "on";
     if (picked) {
       // Picked manager: save any edits to their details first, then assign them.
       setBusy(true);
       setError("");
       setFieldErrors({});
-      const res = await authFetch(`/api/team-members/${picked.id}`, { method: "PATCH", body: new FormData(form) });
+      const pickedData = new FormData(form);
+      pickedData.delete("primary");
+      const res = await authFetch(`/api/team-members/${picked.id}`, { method: "PATCH", body: pickedData });
       const body = await res.json().catch(() => ({}));
       setBusy(false);
       if (!res.ok) {
@@ -95,7 +98,7 @@ export default function AddTeamMemberModal({
         setFieldErrors(body.fieldErrors ?? {});
         return;
       }
-      onCreated({ id: picked.id, name: body.name ?? picked.name, email: picked.email, kind });
+      onCreated({ id: picked.id, name: body.name ?? picked.name, email: picked.email, kind, primary });
       onClose();
       return;
     }
@@ -103,6 +106,7 @@ export default function AddTeamMemberModal({
     setError("");
     setFieldErrors({});
     const fd = new FormData(form);
+    fd.delete("primary");
     fd.set("role", role);
     if (defer) fd.set("deferEmail", "1");
     const res = await authFetch("/api/users", { method: "POST", body: fd });
@@ -114,7 +118,7 @@ export default function AddTeamMemberModal({
       return;
     }
     toast(defer ? `${label} ${body.name} added. They are emailed when you save the property.` : `${label} account created for ${body.name}`);
-    onCreated({ id: body.id, name: body.name, email: body.email, kind, ...(defer ? { password: String(fd.get("password") ?? "") } : {}) });
+    onCreated({ id: body.id, name: body.name, email: body.email, kind, primary, ...(defer ? { password: String(fd.get("password") ?? "") } : {}) });
     setFormKey((k) => k + 1);
     onClose();
   }
@@ -172,6 +176,8 @@ export default function AddTeamMemberModal({
               <F label="City" req><input className="field" name="city" defaultValue={picked?.city ?? ""} placeholder="e.g. Ratlam" required />{fe("city")}</F>
               <F label="State" req><input className="field" name="state" defaultValue={picked?.state ?? ""} placeholder="e.g. Madhya Pradesh" required />{fe("state")}</F>
               <F label="PIN code" req><input className="field" name="postalCode" defaultValue={picked?.postalCode ?? ""} inputMode="numeric" placeholder="e.g. 457001" required />{fe("postalCode")}</F>
+
+              {kind === "manager" && !defer && <ToggleRow title="Primary manager" desc="On: primary manager. Off: secondary manager. A property has only one primary." name="primary" />}
 
               {!picked && <><ToggleRow title="I collected these details and the ID document with this person's consent and they are genuine. *" name="consentDeclared" required />
               {fe("consentDeclared")}</>}
